@@ -14,6 +14,15 @@ const TRACK_TAGS: Record<string, Track['kind']> = {
   ReturnTrack: 'return',
 };
 
+/** Live 12 stores the scale as an index; Live 10/11 as a name. */
+const SCALE_NAMES: Record<string, string> = { '0': 'Major', '1': 'Minor' };
+
+/** Live encodes a meter as (num-1) + 99*log2(den), e.g. 201 = 4/4 (derived, docs/notes/als-format.md). */
+export function decodeTimeSig(value: number): { num: number; den: number } {
+  const denExp = Math.floor(value / 99);
+  return { num: (value % 99) + 1, den: 2 ** denExp };
+}
+
 const num = (s: string | undefined, def = 0) => (s === undefined ? def : Number(s));
 const bool = (s: string | undefined) => s === 'true';
 
@@ -27,6 +36,18 @@ export function parseAlsXml(xml: string): LiveSet {
   let clipDepth = -1;
   let keyNotes: Omit<MidiNote, 'pitch'>[] = [];
   let keyPitch: number | null = null;
+
+  const g = {
+    tempo: { manual: 120, target: '' as string | undefined },
+    timeSig: { manual: 201, target: '' as string | undefined },
+    scaleRoot: 0,
+    scaleName: '',
+    inKey: false,
+  };
+  const envelopes = new Map<string, { time: number; value: number }[]>();
+  let envEvents: { time: number; value: number }[] | null = null;
+  let envPointee: string | undefined;
+  let locator: { time: number; name: string } | null = null;
 
   const p = new SaxesParser({ xmlns: false });
   p.on('error', (e) => {
@@ -42,6 +63,29 @@ export function parseAlsXml(xml: string): LiveSet {
       set.creator = a.Creator ?? '';
       return;
     }
+    if (depth >= 3 && (stack[2] === 'MainTrack' || stack[2] === 'MasterTrack')) {
+      // MainTrack/DeviceChain/Mixer/{Tempo|TimeSignature}/{Manual|AutomationTarget}
+      if (depth === 7 && stack[3] === 'DeviceChain' && stack[4] === 'Mixer') {
+        const which = stack[5] === 'Tempo' ? g.tempo : stack[5] === 'TimeSignature' ? g.timeSig : null;
+        if (which && name === 'Manual') which.manual = num(a.Value);
+        else if (which && name === 'AutomationTarget') which.target = a.Id;
+      }
+      // MainTrack/AutomationEnvelopes/Envelopes/AutomationEnvelope/{EnvelopeTarget/PointeeId | Automation/Events/*Event}
+      else if (depth === 6 && name === 'AutomationEnvelope') envEvents = [];
+      else if (depth === 8 && name === 'PointeeId' && stack[6] === 'EnvelopeTarget') envPointee = a.Value;
+      else if (depth === 9 && (name === 'FloatEvent' || name === 'EnumEvent') && envEvents)
+        envEvents.push({ time: num(a.Time), value: num(a.Value) });
+      return;
+    }
+    if (depth === 5 && stack[2] === 'Locators' && name === 'Locator') locator = { time: 0, name: '' };
+    else if (depth === 6 && locator && stack[4] === 'Locator') {
+      if (name === 'Time') locator.time = num(a.Value);
+      else if (name === 'Name') locator.name = a.Value ?? '';
+    } else if (depth === 4 && stack[2] === 'ScaleInformation') {
+      if (name === 'Root' || name === 'RootNote') g.scaleRoot = num(a.Value);
+      else if (name === 'Name') g.scaleName = a.Value ?? '';
+    } else if (depth === 3 && name === 'InKey') g.inKey = bool(a.Value);
+
     if (depth === 4 && stack[2] === 'Tracks' && TRACK_TAGS[name]) {
       track = {
         id: a.Id,
@@ -111,6 +155,14 @@ export function parseAlsXml(xml: string): LiveSet {
   p.on('closetag', (tag) => {
     const depth = stack.length;
     const name = tag.name;
+    if (depth === 6 && name === 'AutomationEnvelope' && envEvents) {
+      if (envPointee !== undefined) envelopes.set(envPointee, envEvents);
+      envEvents = null;
+      envPointee = undefined;
+    } else if (depth === 5 && name === 'Locator' && locator) {
+      set.locators.push(locator);
+      locator = null;
+    }
     if (clip) {
       if (depth === clipDepth + 3 && name === 'KeyTrack' && keyPitch !== null) {
         for (const kn of keyNotes) clip.notes.push({ pitch: keyPitch, ...kn });
@@ -131,6 +183,23 @@ export function parseAlsXml(xml: string): LiveSet {
   });
 
   p.write(xml).close();
+
+  // tempo map
+  const tempoEnv = g.tempo.target ? envelopes.get(g.tempo.target) : undefined;
+  set.tempo = tempoEnv?.length
+    ? tempoEnv.map((e) => ({ time: Math.max(0, e.time), bpm: e.value })).sort((x, y) => x.time - y.time)
+    : [{ time: 0, bpm: g.tempo.manual }];
+  // time signatures; repeats of the same meter are dropped
+  const tsEnv = g.timeSig.target ? envelopes.get(g.timeSig.target) : undefined;
+  const tsRaw = tsEnv?.length ? tsEnv : [{ time: 0, value: g.timeSig.manual }];
+  for (const e of [...tsRaw].sort((x, y) => x.time - y.time)) {
+    const { num: n, den } = decodeTimeSig(e.value);
+    const last = set.timeSigs[set.timeSigs.length - 1];
+    if (last && last.num === n && last.den === den) continue;
+    set.timeSigs.push({ time: Math.max(0, e.time), num: n, den });
+  }
+  set.locators.sort((x, y) => x.time - y.time);
+  if (g.inKey) set.scale = { root: g.scaleRoot, name: SCALE_NAMES[g.scaleName] ?? g.scaleName };
 
   const byId = new Map(set.tracks.map((t) => [t.id, t]));
   for (const t of set.tracks) {
