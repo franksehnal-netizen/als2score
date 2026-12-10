@@ -12,3 +12,7 @@ dist/
 *.musicxml
 *.mxl
 out/
+node_modules/
+local/
+out/
+.superpowers/
