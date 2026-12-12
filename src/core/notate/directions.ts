@@ -11,6 +11,9 @@ import type { Direction } from './score';
 const EPS = 1e-6;
 const MAX_DEN = 960;
 const rat = (x: number) => Rational.fromFloat(x, MAX_DEN);
+/** Tempo marks land on a 1/16 grid: automation points are drawn freehand, marks only need to be readable. */
+const MARK_GRID = 4;
+const snapMark = (x: number) => Rational.of(Math.round(x * MARK_GRID), MARK_GRID);
 
 /** Absolute bar number (Live numbering) whose barline is at or before `beat`, with that barline. */
 function barAtOrBefore(meter: MeterMap, beat: number): { bar: number; at: Rational } {
@@ -86,7 +89,7 @@ export function tempoDirections(tempo: TempoPoint[], startBeat: Rational, endBea
   const mark = (t: number, bpm: number) => {
     const b = Math.round(bpm);
     if (b === last) return;
-    const at = rat(t);
+    const at = snapMark(t);
     const i = out.findIndex((d) => d.kind === 'tempo' && d.at.eq(at));
     if (i >= 0) out[i] = { ...out[i], bpm: b };
     else out.push({ at, staff: 1, kind: 'tempo', bpm: b });
@@ -103,7 +106,7 @@ export function tempoDirections(tempo: TempoPoint[], startBeat: Rational, endBea
     // ramp a → b
     if (b.time <= s + EPS || a.time >= e - EPS) continue;
     const from = Math.max(a.time, s);
-    if (b.time > from + EPS) out.push({ at: rat(from), staff: 1, kind: 'words', text: b.bpm < a.bpm ? 'rit.' : 'accel.' });
+    if (b.time > from + EPS) out.push({ at: snapMark(from), staff: 1, kind: 'words', text: b.bpm < a.bpm ? 'rit.' : 'accel.' });
     if (b.time < e - EPS) mark(b.time, b.bpm);
   }
   return out.sort((x, y) => x.at.cmp(y.at));

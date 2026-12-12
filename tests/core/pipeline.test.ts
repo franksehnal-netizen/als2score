@@ -138,6 +138,31 @@ describe('runPipeline – range start', () => {
   });
 });
 
+describe('runPipeline – off-grid tempo automation', () => {
+  it('keeps <divisions> small when tempo points are off the note grid', () => {
+    const set = parseAls(
+      makeAls({
+        version: 12,
+        tempo: 120,
+        tempoEnvelope: [
+          { time: 0, value: 120 },
+          { time: 5.1237, value: 120 },
+          { time: 9.7311, value: 96 },
+          { time: 11.0417, value: 131 },
+          { time: 13.3779, value: 88 },
+        ],
+        tracks: [{ id: 1, kind: 'midi', name: 'Violins', clips: clip([n(67, 0, 16)]) }],
+      }),
+    );
+    const profile = suggestProfile(set);
+    profile.tracks.forEach((t) => (t.status = 'OK'));
+    const r = runPipeline(set, profile);
+    const div = Number(/<divisions>(\d+)<\/divisions>/.exec(r.musicxml)![1]);
+    expect(div).toBeLessThanOrEqual(48);
+    expect(r.musicxml).toMatch(/accel\.|rit\./);
+  });
+});
+
 describe('extendShortNotes', () => {
   const q = (pitch: number, s: number, e: number): QNote => ({ pitch, start: Rational.fromFloat(s, 96), end: Rational.fromFloat(e, 96), velocity: 100, trackId: 't' });
   it('lengthens short notes to the next onset, at most one beat', () => {

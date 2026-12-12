@@ -8,14 +8,13 @@ export const esc = (s: string) =>
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 const lcm = (a: number, b: number) => (a / gcd(a, b)) * b;
 
-/** Divisions per quarter = LCM of all duration denominators. */
+/** Divisions per quarter = LCM of all duration denominators (direction offsets are never written as ticks). */
 export function computeDivisions(score: Score): number {
   let d = 1;
   for (const p of score.parts)
     for (const m of p.measures) {
       d = lcm(d, m.length.d);
       for (const v of m.voices) for (const e of v) d = lcm(d, e.duration.d);
-      for (const dir of m.directions) d = lcm(d, dir.at.d);
     }
   return d;
 }
