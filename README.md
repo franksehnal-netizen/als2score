@@ -7,8 +7,6 @@ Reads MIDI clips from the Arrangement directly from the gzipped XML of a saved L
 and writes MusicXML 4.0 for engraving in MuseScore. The `.als` never leaves the computer:
 parsing, notation and the Verovio preview all run locally in Web Workers.
 
-Design: `docs/superpowers/specs/2026-12-10-als2score-design.md`.
-
 ## Use (web)
 
 1. **Otevřít .als** – the track table shows Live groups and a suggested mapping
@@ -48,4 +46,5 @@ npx vite preview     # serve dist/ locally to check it
 
 `dist/` is a plain static site with relative paths (`base: './'`): it can be served from any
 folder or sub-path. Verovio's WASM is embedded in the preview worker bundle (~8 MB), so there
-is no separate `.wasm` to configure. Where it is hosted is still open (spec §11).
+is no separate `.wasm` to configure. Pushes to `main` deploy it to GitHub Pages
+(`.github/workflows/pages.yml`).

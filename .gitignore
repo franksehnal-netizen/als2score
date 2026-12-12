@@ -16,3 +16,6 @@ node_modules/
 local/
 out/
 .superpowers/
+# private design docs (kept locally, not published)
+docs/superpowers/
+docs/notes/
