@@ -19,7 +19,8 @@ export type WorkerRequest =
 export type WorkerResponse =
   | { type: 'parsed'; set: LiveSetSummary; suggestedJson: string }
   | { type: 'rendered'; id: number; musicxml: string; fileName: string; warnings: Warning[] }
-  | { type: 'error'; message: string };
+  /** id: the render that failed (absent for parse errors) */
+  | { type: 'error'; message: string; id?: number };
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 let set: LiveSet | null = null;
@@ -53,6 +54,6 @@ ctx.onmessage = (ev: MessageEvent<WorkerRequest>) => {
       post({ type: 'rendered', id: msg.id, musicxml: r.musicxml, fileName: r.fileName, warnings: [...pw, ...r.warnings] });
     }
   } catch (e) {
-    post({ type: 'error', message: (e as Error).message || String(e) });
+    post({ type: 'error', message: (e as Error).message || String(e), ...(msg.type === 'render' ? { id: msg.id } : {}) });
   }
 };

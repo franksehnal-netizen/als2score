@@ -41,7 +41,9 @@ export function Preview({ musicxml, jump }: Props) {
   }, []);
 
   useEffect(() => {
-    if (musicxml) send({ type: 'load', musicxml });
+    if (!musicxml) return;
+    setPageCount(0); // page/measure requests wait for the new score
+    send({ type: 'load', musicxml });
   }, [musicxml]);
 
   useEffect(() => {

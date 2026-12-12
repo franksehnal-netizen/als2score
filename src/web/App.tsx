@@ -43,8 +43,10 @@ export function App() {
     w.onmessage = (ev: MessageEvent<WorkerResponse>) => {
       const r = ev.data;
       if (r.type === 'error') {
+        if (r.id !== undefined && r.id !== renderId.current) return; // error of a superseded render
         setBusy(null);
         setError(r.message);
+        if (r.id !== undefined) setResult(null); // don't offer the previous score for download
       } else if (r.type === 'parsed') {
         const suggested = parseProfile(r.suggestedJson).profile;
         suggestedRef.current = suggested;
@@ -90,6 +92,7 @@ export function App() {
 
   const open = async (file: File | undefined) => {
     if (!file) return;
+    renderId.current++; // results of renders for the previous set are now stale
     setError(null);
     setResult(null);
     setSet(null);
