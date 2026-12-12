@@ -12,6 +12,8 @@ export interface VoiceNote {
   end: Rational;
   pitches: number[];
   tremolo?: boolean;
+  /** precomputed spelling, aligned with pitches (overrides FillOptions.spell) */
+  spellings?: Omit<SpelledPitch, 'tieStart' | 'tieStop'>[];
 }
 
 export interface FillOptions {
@@ -88,8 +90,8 @@ export function fillVoice(notes: VoiceNote[], m: MeasureSpan, o: FillOptions = {
       const t = noteTypeOf(written);
       const tieIn = !!n && (k > 0 || n.start.lt(m.start.add(s)));
       const tieOut = !!n && (k < pieces.length - 1 || n.end.gt(m.start.add(e)));
-      const pitches: SpelledPitch[] = (n?.pitches ?? []).map((pp) => ({
-        ...spell(pp),
+      const pitches: SpelledPitch[] = (n?.pitches ?? []).map((pp, pi) => ({
+        ...(n?.spellings?.[pi] ?? spell(pp)),
         tieStop: tieIn || undefined,
         tieStart: tieOut || undefined,
       }));

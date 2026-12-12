@@ -7,9 +7,15 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseAls } from '../core/parse/parseAls';
 import { expandClips } from '../core/prepare/expandClips';
-import { quantizeNaive } from '../core/quantize/quantize';
-import { buildSimpleScore } from '../core/notate/simple';
+import { DEFAULT_QUANTIZE, quantize } from '../core/quantize/quantize';
+import { estimateKey, keyFromScale } from '../core/notate/keyEstimate';
+import { MeterMap } from '../core/notate/meter';
+import { notatePart } from '../core/notate/part';
+import type { Score } from '../core/notate/score';
+import { Rational } from '../core/time/rational';
+import { legatoTrim } from '../core/voice/legato';
 import { writeMusicXml } from '../core/write/musicxml';
+import { validateScore } from '../core/write/validate';
 import type { LiveSet } from '../core/model';
 
 function arg(args: string[], name: string): string | undefined {
@@ -42,16 +48,25 @@ function score(path: string, args: string[]) {
   const set = load(path);
   const track = set.tracks.find((t) => t.id === sel || t.name === sel);
   if (!track) throw new Error(`stopa nenalezena: ${sel}`);
-  const ts = set.timeSigs[0];
-  const { notes } = expandClips(track);
-  const { score, warnings } = buildSimpleScore(quantizeNaive(notes), {
+  const { notes, warnings: w1 } = expandClips(track);
+  const { notes: q, warnings: w2 } = quantize(notes, DEFAULT_QUANTIZE);
+  const qn = legatoTrim(q, Rational.of(1, 2));
+  const key = (set.scale && keyFromScale(set.scale)) ?? estimateKey(qn);
+  const lastEnd = qn.reduce((a, n) => Rational.max(a, n.end), Rational.of(4));
+  const meter = new MeterMap(set.timeSigs, { startBeat: Rational.of(0), endBeat: lastEnd });
+  const { measures, warnings: w3 } = notatePart(qn, meter, key, { voiceMode: 'chord' });
+  const score: Score = {
     title: track.name,
-    partName: track.name,
-    timeSig: [ts.num, ts.den],
-  });
+    composer: '',
+    arranger: '',
+    groups: [],
+    parts: [{ id: 'P1', name: track.name, abbr: track.name, staves: 1, clefs: [{ sign: 'G', line: 2 }], measures }],
+  };
+  const warnings = [...w1, ...w2, ...w3, ...meter.warnings, ...validateScore(score)];
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, writeMusicXml(score), 'utf8');
-  console.log(`${out}: ${score.parts[0].measures.length} taktů, ${notes.length} not, varování ${warnings.length}`);
+  console.log(`${out}: ${score.parts[0].measures.length} taktů, ${notes.length} not, tónina ${key.fifths} ${key.mode}, varování ${warnings.length}`);
+  for (const w of warnings.slice(0, 10)) console.log(`  ⚠ ${w.code}: ${w.message}`);
 }
 
 const [cmd, file, ...rest] = process.argv.slice(2);
