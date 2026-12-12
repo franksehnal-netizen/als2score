@@ -70,7 +70,14 @@ function lastClipEnd(set: LiveSet): number {
 }
 
 /** Track → quantized, range-clipped notes ready for distribution. */
-function prepareTrack(track: Track, m: TrackMapping, profile: Profile, s: Rational, e: Rational): { notes: QNote[]; warnings: Warning[] } {
+function prepareTrack(
+  track: Track,
+  m: TrackMapping,
+  profile: Profile,
+  s: Rational,
+  e: Rational,
+  meter: MeterMap,
+): { notes: QNote[]; warnings: Warning[] } {
   const { notes: raw0, warnings } = expandClips(track);
   let raw = applyOctaveShift(raw0, m.octaveShift);
   const ks = removeKeyswitches(raw, m.keyswitchBelow);
@@ -82,7 +89,7 @@ function prepareTrack(track: Track, m: TrackMapping, profile: Profile, s: Ration
       message: `Stopa „${track.name}": ${clipped.held} not drženo přes začátek rozsahu – zapsáno od začátku rozsahu`,
       track: track.name,
     });
-  const q = quantize(raw, profile.settings.quantize);
+  const q = quantize(raw, profile.settings.quantize, (b) => meter.quarterBeatAt(b));
   let notes = legatoTrim(q.notes, LEGATO_MAX_OVERLAP);
   if (m.articulation && SHORT_ARTICULATIONS.has(m.articulation)) notes = extendShortNotes(notes, SHORT_CAP);
   return { notes: clipQ(notes, s, e), warnings: [...warnings, ...ks.warnings, ...q.warnings] };
@@ -232,7 +239,7 @@ export function runPipeline(
       warnings.push({ code: 'unknown-part', message: `Stopa „${track.name}" míří na neexistující part`, track: track.name });
     if (!targets.length) continue;
     try {
-      const prep = prepareTrack(track, m, profile, startBeat, endBeat);
+      const prep = prepareTrack(track, m, profile, startBeat, endBeat, meter);
       warnings.push(...prep.warnings.map((w) => ({ ...w, track: w.track ?? track.name })));
       const dist = distribute(prep.notes, targets, m.distribute);
       warnings.push(...dist.warnings.map((w) => ({ ...w, track: track.name })));

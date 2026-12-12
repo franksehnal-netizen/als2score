@@ -163,6 +163,25 @@ describe('runPipeline – off-grid tempo automation', () => {
   });
 });
 
+describe('runPipeline – triplet timing outside quarter-beat meters', () => {
+  for (const ts of [[6, 8], [2, 2], [3, 8]] as [number, number][]) {
+    it(`writes only representable binary values in ${ts[0]}/${ts[1]}`, () => {
+      const third = 1 / 3;
+      const set = parseAls(
+        makeAls({ version: 12, tempo: 120, timeSig: ts, tracks: [{ id: 1, kind: 'midi', name: 'Violins', clips: clip([n(67, 0, third), n(69, third, third), n(71, 2 * third, third), n(72, 1, 1)]) }] }),
+      );
+      const profile = suggestProfile(set);
+      profile.tracks.forEach((t) => (t.status = 'OK'));
+      const r = runPipeline(set, profile);
+      const events = r.score.parts[0].measures.flatMap((m) => m.voices.flat());
+      for (const e of events) {
+        expect(e.duration.d % 3, `duration ${e.duration.n}/${e.duration.d}`).not.toBe(0);
+        expect(e.tuplet).toBeUndefined();
+      }
+    });
+  }
+});
+
 describe('extendShortNotes', () => {
   const q = (pitch: number, s: number, e: number): QNote => ({ pitch, start: Rational.fromFloat(s, 96), end: Rational.fromFloat(e, 96), velocity: 100, trackId: 't' });
   it('lengthens short notes to the next onset, at most one beat', () => {

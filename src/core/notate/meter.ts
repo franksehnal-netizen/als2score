@@ -58,6 +58,12 @@ export class MeterMap {
     return this.all.slice(this.first).map((m, i) => ({ ...m, number: i + 1 }));
   }
 
+  /** Is the measure containing absolute `beat` in a quarter-beat meter (where triplets are written)? */
+  quarterBeatAt(beat: number): boolean {
+    const m = this.all.find((x) => beat < x.start.add(x.length).toNumber() - EPS) ?? this.all[this.all.length - 1];
+    return !m || beatLength(m.num, m.den).eq(Rational.of(1));
+  }
+
   /** Range-relative number of the measure containing `beat`. */
   measureAt(beat: Rational): number {
     let idx = this.all.length - 1;

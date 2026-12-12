@@ -33,7 +33,7 @@ const EPS = 1e-9;
 const unswing = (f: number) => (f <= 2 / 3 ? f * 0.75 : 0.5 + (f - 2 / 3) * 1.5);
 
 /** Choose a grid per beat and return a snapping function for absolute float times. */
-function makeSnapper(points: number[], s: QuantizeSettings): (x: number) => Rational {
+function makeSnapper(points: number[], s: QuantizeSettings, ternaryAllowed: (beat: number) => boolean): (x: number) => Rational {
   const byBeat = new Map<number, number[]>();
   for (const x of points) {
     const b = Math.floor(x + EPS);
@@ -50,7 +50,7 @@ function makeSnapper(points: number[], s: QuantizeSettings): (x: number) => Rati
       }, 0) + pen * uniq.length;
     let best = s.binaryDiv as number;
     let bestCost = cost(best, 0);
-    for (const g of ternary) {
+    for (const g of ternaryAllowed(b) ? ternary : []) {
       const c = cost(g, TERNARY_PENALTY);
       if (c < bestCost - EPS) [best, bestCost] = [g, c];
     }
@@ -64,11 +64,20 @@ function makeSnapper(points: number[], s: QuantizeSettings): (x: number) => Rati
   };
 }
 
-export function quantize(notes: RawNote[], s: QuantizeSettings): { notes: QNote[]; warnings: Warning[] } {
+/**
+ * `ternaryAllowed(beat)` – may the quarter beat starting at `beat` use a triplet grid? Notation writes
+ * triplets only in quarter-beat meters, so the pipeline turns them off elsewhere (6/8, 2/2, 3/8).
+ */
+export function quantize(
+  notes: RawNote[],
+  s: QuantizeSettings,
+  ternaryAllowed: (beat: number) => boolean = () => true,
+): { notes: QNote[]; warnings: Warning[] } {
   const warnings: Warning[] = [];
   const snap = makeSnapper(
     notes.flatMap((n) => [n.start, n.end]),
     s,
+    ternaryAllowed,
   );
   let q: QNote[] = notes.map((n) => {
     const start = snap(n.start);
