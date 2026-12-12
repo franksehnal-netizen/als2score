@@ -17,7 +17,20 @@ export function keyOf(tonicPc: number, mode: 'major' | 'minor'): Key {
   return { fifths: mode === 'major' ? MAJOR_FIFTHS[pc] : MAJOR_FIFTHS[(pc + 3) % 12], mode };
 }
 
+const MAJOR_NAMES = ['Ces', 'Ges', 'Des', 'As', 'Es', 'B', 'F', 'C', 'G', 'D', 'A', 'E', 'H', 'Fis', 'Cis'];
+const MINOR_NAMES = ['as', 'es', 'b', 'f', 'c', 'g', 'd', 'a', 'e', 'h', 'fis', 'cis', 'gis', 'dis', 'ais'];
+
+/** Czech key name: „D dur", „h moll". */
+export function keyName(fifths: number, mode: 'major' | 'minor'): string {
+  return mode === 'major' ? `${MAJOR_NAMES[fifths + 7]} dur` : `${MINOR_NAMES[fifths + 7]} moll`;
+}
+
+/**
+ * Key from Live's scale information. Root 0 + Major is Live 12's untouched default (reference sets
+ * carry it with InKey on), so it says nothing and the caller estimates instead.
+ */
 export function keyFromScale(scale: { root: number; name: string }): Key | null {
+  if (scale.name === 'Major' && scale.root === 0) return null;
   if (scale.name === 'Major') return keyOf(scale.root, 'major');
   if (scale.name === 'Minor') return keyOf(scale.root, 'minor');
   return null;

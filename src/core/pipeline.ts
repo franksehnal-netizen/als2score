@@ -4,7 +4,7 @@ import { matchTracks } from './map/matchTracks';
 import type { PartDef, Profile, TrackMapping } from './map/profile';
 import type { LiveSet, Track, Warning } from './model';
 import { rehearsalMarks, resolveRange, tempoDirections } from './notate/directions';
-import { estimateKey, keyFromScale, type Key } from './notate/keyEstimate';
+import { estimateKey, keyFromScale, keyName, type Key } from './notate/keyEstimate';
 import { MeterMap, type MeasureSpan } from './notate/meter';
 import { notateStaff } from './notate/part';
 import { applyPercussionDisplay, detectRolls, percussionPart } from './notate/percussion';
@@ -234,7 +234,13 @@ export function runPipeline(
   const pitched = [...inputs.values()]
     .filter((i) => !findInstrument(i.part.instrumentId).percussion)
     .flatMap((i) => i.streams.flatMap((s) => s.notes));
-  const key: Key = settings.keyOverride ?? (set.scale && keyFromScale(set.scale)) ?? estimateKey(pitched);
+  const fromScale = set.scale && keyFromScale(set.scale);
+  const key: Key = settings.keyOverride ?? fromScale ?? estimateKey(pitched);
+  if (!settings.keyOverride)
+    warnings.push({
+      code: 'key-auto',
+      message: `Tónina auto: ${keyName(key.fifths, key.mode)} (${fromScale ? 'ze stupnice v Live' : 'odhad z not'}) – jinou lze nastavit v Nastavení`,
+    });
 
   const xmlIds = new Map(profile.parts.map((p, i) => [p.id, `P${i + 1}`]));
   const parts: PartScore[] = profile.parts.map((p) => {

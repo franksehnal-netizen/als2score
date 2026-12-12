@@ -103,6 +103,27 @@ describe('runPipeline', () => {
   });
 });
 
+describe('runPipeline – key', () => {
+  // D major material: D F# A, A C# E, G B D
+  const dMajor = [62, 66, 69, 69, 73, 76, 67, 71, 74].map((p, i) => n(p, Math.floor(i / 3) * 2, 2));
+  const build = (scale?: { root: number; nameIndex: number }) => {
+    const set = parseAls(makeAls({ version: 12, tempo: 120, scale, tracks: [{ id: 1, kind: 'midi', name: 'Violins', clips: clip(dMajor) }] }));
+    const profile = suggestProfile(set);
+    profile.tracks.forEach((t) => (t.status = 'OK'));
+    return runPipeline(set, profile);
+  };
+  const fifths = (r: ReturnType<typeof runPipeline>) => r.score.parts[0].measures[0].keyFifths;
+
+  it("treats Live's default C major scale as unknown and estimates the key", () => {
+    const r = build({ root: 0, nameIndex: 0 });
+    expect(fifths(r)).toBe(2);
+    expect(r.warnings.find((w) => w.code === 'key-auto')?.message).toMatch(/D dur/);
+  });
+  it('honours a non-default Live scale', () => {
+    expect(fifths(build({ root: 9, nameIndex: 0 }))).toBe(3);
+  });
+});
+
 describe('extendShortNotes', () => {
   const q = (pitch: number, s: number, e: number): QNote => ({ pitch, start: Rational.fromFloat(s, 96), end: Rational.fromFloat(e, 96), velocity: 100, trackId: 't' });
   it('lengthens short notes to the next onset, at most one beat', () => {

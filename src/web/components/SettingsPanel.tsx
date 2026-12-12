@@ -1,18 +1,14 @@
 /** Step 2 of the UI (spec §7): quantize grid, triplets, swing, key, marks, range, title block, language. */
 import type { RangeEdge, Settings } from '../../core/map/profile';
 import type { Locator } from '../../core/model';
+import { keyName } from '../../core/notate/keyEstimate';
+
+export { keyName };
 
 interface Props {
   settings: Settings;
   locators: Locator[];
   onChange: (s: Settings) => void;
-}
-
-const MAJOR = ['Ces', 'Ges', 'Des', 'As', 'Es', 'B', 'F', 'C', 'G', 'D', 'A', 'E', 'H', 'Fis', 'Cis'];
-const MINOR = ['as', 'es', 'b', 'f', 'c', 'g', 'd', 'a', 'e', 'h', 'fis', 'cis', 'gis', 'dis', 'ais'];
-
-export function keyName(fifths: number, mode: 'major' | 'minor'): string {
-  return mode === 'major' ? `${MAJOR[fifths + 7]} dur` : `${MINOR[fifths + 7]} moll`;
 }
 
 const KEYS = [-7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7].flatMap((f) => [
