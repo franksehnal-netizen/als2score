@@ -4,6 +4,7 @@
  *   score <set.als> [--profile <p.json>] [--out <dir>]   (no profile → auto-suggest, saved next to the output)
  *   suggest <set.als> --out <p.json>
  *   compare <ours.musicxml> <theirs.musicxml> [--map <map.json>] [--out <report.json>]
+ *   regress [--config local/config.json] [--dir local/regress] [--dry]   (see regress.ts)
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
@@ -14,6 +15,7 @@ import { suggestProfile } from '../core/map/suggest';
 import type { LiveSet } from '../core/model';
 import { parseAls } from '../core/parse/parseAls';
 import { runPipeline } from '../core/pipeline';
+import { regress } from './regress';
 
 function arg(args: string[], name: string): string | undefined {
   const i = args.indexOf(name);
@@ -116,12 +118,15 @@ function compare(oursPath: string, args: string[]) {
 
 const [cmd, file, ...rest] = process.argv.slice(2);
 try {
-  if (cmd === 'info' && file) info(file);
+  if (cmd === 'regress') {
+    const all = process.argv.slice(3);
+    process.exitCode = regress(all, (n) => arg(all, n));
+  } else if (cmd === 'info' && file) info(file);
   else if (cmd === 'score' && file) score(file, rest);
   else if (cmd === 'suggest' && file) suggest(file, rest);
   else if (cmd === 'compare' && file) compare(file, rest);
   else {
-    console.error('použití: als2score info <set.als> | score <set.als> [--profile <p.json>] [--out <složka>] | suggest <set.als> --out <p.json> | compare <naše.musicxml> <opravené.musicxml> [--map map.json] [--out report.json]');
+    console.error('použití: als2score info <set.als> | score <set.als> [--profile <p.json>] [--out <složka>] | suggest <set.als> --out <p.json> | compare <naše.musicxml> <opravené.musicxml> [--map map.json] [--out report.json] | regress [--config local/config.json] [--dry]');
     process.exit(2);
   }
 } catch (e) {

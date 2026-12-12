@@ -35,6 +35,8 @@ CLI (same core as the web app):
 ```sh
 npm run -s cli -- score "<set.als>" --out out/ --title "Global Expansion" [--profile p.json]
 npm run -s cli -- suggest "<set.als>" --out p.json
+npm run -s cli -- compare ours.musicxml corrected.musicxml [--map map.json]
+npm run -s cli -- regress [--dry]   # pairs from local/config.json; exit 1 when corrections grow
 ```
 
 ## Build (static)
