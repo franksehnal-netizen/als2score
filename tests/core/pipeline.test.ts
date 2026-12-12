@@ -124,6 +124,20 @@ describe('runPipeline – key', () => {
   });
 });
 
+describe('runPipeline – range start', () => {
+  it('keeps a note held across the range start, cut to the start, with a warning', () => {
+    const set = parseAls(makeAls({ version: 12, tempo: 120, tracks: [{ id: 1, kind: 'midi', name: 'Violins', clips: clip([n(67, 6, 8)]) }] }));
+    const profile = suggestProfile(set);
+    profile.tracks.forEach((t) => (t.status = 'OK'));
+    profile.settings.range = { from: { kind: 'bar', bar: 3 }, to: { kind: 'bar', bar: 4 } };
+    const r = runPipeline(set, profile);
+    const m = r.score.parts[0].measures;
+    expect(m[0].voices[0][0].kind).toBe('note');
+    expect(m[1].voices[0][0].kind).toBe('note');
+    expect(r.warnings.some((w) => w.code === 'range-held')).toBe(true);
+  });
+});
+
 describe('extendShortNotes', () => {
   const q = (pitch: number, s: number, e: number): QNote => ({ pitch, start: Rational.fromFloat(s, 96), end: Rational.fromFloat(e, 96), velocity: 100, trackId: 't' });
   it('lengthens short notes to the next onset, at most one beat', () => {

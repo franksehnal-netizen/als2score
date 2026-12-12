@@ -44,10 +44,19 @@ export function extendShortNotes(notes: QNote[], cap: Rational): QNote[] {
   });
 }
 
-function clipRaw(notes: RawNote[], s: number, e: number): RawNote[] {
-  return notes
-    .filter((n) => n.start >= s - RANGE_SLACK && n.start < e)
-    .map((n) => (n.end > e ? { ...n, end: e } : n));
+/** Notes held into the range from before it start at the range start (counted in `held`). */
+function clipRaw(notes: RawNote[], s: number, e: number): { notes: RawNote[]; held: number } {
+  let held = 0;
+  const out: RawNote[] = [];
+  for (const n of notes) {
+    if (n.start >= e) continue;
+    if (n.start >= s - RANGE_SLACK) out.push(n.end > e ? { ...n, end: e } : n);
+    else if (n.end > s + RANGE_SLACK) {
+      held++;
+      out.push({ ...n, start: s, end: Math.min(n.end, e) });
+    }
+  }
+  return { notes: out, held };
 }
 
 function clipQ(notes: QNote[], s: Rational, e: Rational): QNote[] {
@@ -65,7 +74,14 @@ function prepareTrack(track: Track, m: TrackMapping, profile: Profile, s: Ration
   const { notes: raw0, warnings } = expandClips(track);
   let raw = applyOctaveShift(raw0, m.octaveShift);
   const ks = removeKeyswitches(raw, m.keyswitchBelow);
-  raw = clipRaw(ks.notes, s.toNumber(), e.toNumber());
+  const clipped = clipRaw(ks.notes, s.toNumber(), e.toNumber());
+  raw = clipped.notes;
+  if (clipped.held)
+    warnings.push({
+      code: 'range-held',
+      message: `Stopa „${track.name}": ${clipped.held} not drženo přes začátek rozsahu – zapsáno od začátku rozsahu`,
+      track: track.name,
+    });
   const q = quantize(raw, profile.settings.quantize);
   let notes = legatoTrim(q.notes, LEGATO_MAX_OVERLAP);
   if (m.articulation && SHORT_ARTICULATIONS.has(m.articulation)) notes = extendShortNotes(notes, SHORT_CAP);
