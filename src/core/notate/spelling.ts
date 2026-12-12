@@ -1,6 +1,6 @@
 /** Pitch spelling on the line of fifths: key signature first, then melodic direction, then closeness to the key. */
 import type { Key } from './keyEstimate';
-import type { SpelledPitch, Step } from './score';
+import type { SpelledPitch, Step, Transpose } from './score';
 
 const STEPS: Step[] = ['F', 'C', 'G', 'D', 'A', 'E', 'B'];
 
@@ -36,6 +36,30 @@ export function spellOne(midi: number, key: Key, dir: 'up' | 'down' | null): Spe
     // closest to the key centre (k+2); ties → flat side
     [...cands].sort((a, b) => Math.abs(a - (k + 2)) - Math.abs(b - (k + 2)) || a - b)[0];
   return spelledFromPos(midi, p);
+}
+
+const DIATONIC: Step[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+const NATURAL = [0, 2, 4, 5, 7, 9, 11];
+
+/** Written pitch of a transposing instrument: sounding moved by −(chromatic + 12·octaveChange) and −diatonic steps. */
+export function toWritten(p: SpelledPitch, t: Transpose): SpelledPitch {
+  const oct = t.octaveChange ?? 0;
+  const d = DIATONIC.indexOf(p.step) + 7 * p.octave - t.diatonic - 7 * oct;
+  const step = DIATONIC[((d % 7) + 7) % 7];
+  const octave = Math.floor(d / 7);
+  const midi = p.midi - t.chromatic - 12 * oct;
+  const alter = midi - (12 * (octave + 1) + NATURAL[DIATONIC.indexOf(step)]);
+  return { ...p, step, alter, octave, midi, accidental: undefined };
+}
+
+/** Written key signature of a transposing instrument, kept within −7…+7. */
+export function transposeKey(fifths: number, t: Transpose): number {
+  let shift = (((t.chromatic * 7) % 12) + 12) % 12;
+  if (shift > 6) shift -= 12;
+  let k = fifths - shift;
+  if (k > 7) k -= 12;
+  if (k < -7) k += 12;
+  return k;
 }
 
 /** Spell a melodic line; chromatic steps follow their direction. */
