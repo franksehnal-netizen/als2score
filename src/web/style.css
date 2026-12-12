@@ -22,3 +22,17 @@ table.tracks { border-collapse: collapse; width: 100%; }
 input.note { width: 100%; box-sizing: border-box; }
 .settings { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
 .settings input[type='number'] { width: 60px; }
+.button.light { background: #e4e9f2; color: #2b5797; }
+button { cursor: pointer; }
+button.primary { background: #2b5797; color: #fff; border: 0; padding: 8px 14px; border-radius: 4px; }
+.info { color: #2b5797; }
+.result { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.pager { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.page { background: #fff; border: 1px solid #ddd; min-height: 200px; }
+.page svg { width: 100%; height: auto; display: block; }
+.warnings { max-height: 900px; overflow: auto; font-size: 12px; }
+.warnings h3 { font-size: 13px; margin: 0 0 6px; }
+.warnings ul { list-style: none; margin: 0; padding: 0; }
+.warnings li { padding: 3px 0; border-bottom: 1px solid #eee; }
+.warnings li.jump { cursor: pointer; }
+.warnings li.jump:hover { background: #fff5d6; }

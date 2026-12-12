@@ -2,7 +2,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { parseProfile, serializeProfile, type Profile, type TrackMapping } from '../core/map/profile';
 import type { Warning } from '../core/model';
+import { download } from './download';
+import { Preview } from './components/Preview';
 import { SettingsPanel } from './components/SettingsPanel';
+import { Warnings } from './components/Warnings';
 import { TrackTable } from './components/TrackTable';
 import { reconcile, type LiveSetSummary } from './reconcile';
 import { loadProfile, saveProfile } from './storage';
@@ -26,6 +29,9 @@ export function App() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Rendered | null>(null);
+  const [jump, setJump] = useState<{ measure: number; seq: number } | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const suggestedRef = useRef<Profile | null>(null);
 
   const send = (m: WorkerRequest, transfer: Transferable[] = []) => worker.current?.postMessage(m, transfer);
 
@@ -38,6 +44,7 @@ export function App() {
         setError(r.message);
       } else if (r.type === 'parsed') {
         const suggested = parseProfile(r.suggestedJson).profile;
+        suggestedRef.current = suggested;
         const stored = loadProfile(r.set.name);
         if (stored) {
           const rec = reconcile(stored, suggested, r.set.tracks);
@@ -84,9 +91,27 @@ export function App() {
     setResult(null);
     setSet(null);
     setProfile(null);
+    setInfo(null);
     setBusy(`Načítám ${file.name}…`);
     const bytes = await file.arrayBuffer();
     send({ type: 'parse', name: file.name.replace(/\.als$/i, ''), bytes }, [bytes]);
+  };
+
+  const exportProfile = () => {
+    if (set && profile) download(`${set.name}.als2score.json`, serializeProfile(profile), 'application/json');
+  };
+
+  const importProfile = async (file: File | undefined) => {
+    if (!file || !set || !suggestedRef.current) return;
+    const { profile: imported, warnings } = parseProfile(await file.text());
+    if (warnings.some((w) => w.code === 'profile-json')) return setError(warnings[0].message);
+    const rec = reconcile(imported, suggestedRef.current, set.tracks);
+    setProfile(rec.profile);
+    setAdded(new Set(rec.added));
+    setMissing(rec.missing);
+    setInfo(
+      [`Profil ${file.name} načten: nové stopy ${rec.added.length}, chybějící ${rec.missing.length}.`, ...warnings.map((w) => w.message)].join(' '),
+    );
   };
 
   return (
@@ -97,10 +122,20 @@ export function App() {
           Otevřít .als
           <input type="file" accept=".als" hidden onChange={(e) => open((e.target as HTMLInputElement).files?.[0])} />
         </label>
-        {set && <span class="setname">{set.name}</span>}
+        {set && (
+          <>
+            <button onClick={exportProfile}>Profil ⤓</button>
+            <label class="button light">
+              Profil ⤒
+              <input type="file" accept=".json" hidden onChange={(e) => importProfile((e.target as HTMLInputElement).files?.[0])} />
+            </label>
+            <span class="setname">{set.name}</span>
+          </>
+        )}
         {busy && <span class="busy">{busy}</span>}
       </header>
       {error && <p class="error">⚠ {error}</p>}
+      {info && <p class="info">{info}</p>}
       {!set && !busy && <p class="hint">Otevři Live Set (.als). Vše se zpracuje v prohlížeči, soubor nikam neodchází.</p>}
       {set && profile && (
         <>
@@ -116,11 +151,18 @@ export function App() {
             <SettingsPanel settings={profile.settings} locators={set.locators} onChange={(s) => setProfile({ ...profile, settings: s })} />
           </section>
           <section>
-            <h2>3 Výsledek</h2>
+            <h2>3 Náhled</h2>
+            <div class="result">
+              <Preview musicxml={result?.musicxml ?? null} jump={jump} />
+              <Warnings warnings={result?.warnings ?? []} onJump={(measure) => setJump({ measure, seq: Date.now() })} />
+            </div>
+          </section>
+          <section>
+            <h2>4 Stažení</h2>
             {result ? (
-              <p>
-                {result.fileName} – {profile.parts.length} partů, varování: {result.warnings.length}
-              </p>
+              <button class="primary" onClick={() => download(result.fileName, result.musicxml, 'application/vnd.recordare.musicxml+xml')}>
+                Stáhnout {result.fileName}
+              </button>
             ) : (
               <p class="dim">…</p>
             )}
