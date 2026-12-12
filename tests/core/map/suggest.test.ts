@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { suggestProfile } from '../../../src/core/map/suggest';
-import { liveSet, withNotes } from './fixtures';
+import { liveSet, n, withNotes } from './fixtures';
 
 describe('suggestProfile', () => {
   const set = liveSet([
@@ -58,6 +58,19 @@ describe('suggestProfile', () => {
       ['rh', 'piano'],
       ['lh', 'piano'],
     ]);
+  });
+
+  it('suggests a keyswitch threshold for tracks with short notes below the range', () => {
+    const s = suggestProfile(
+      liveSet([
+        {
+          id: 1, kind: 'midi', name: 'Trumpets Stacc',
+          clips: [{ time: 0, notes: [n(0, 0, 0.1), n(67, 0, 1), n(1, 2, 0.1), n(69, 2, 1)] }],
+        },
+        { id: 2, kind: 'midi', name: 'Flute', ...withNotes },
+      ]),
+    );
+    expect(s.tracks.map((t) => t.keyswitchBelow)).toEqual([52, null]);
   });
 
   it('orders parts by score order and skips group tracks', () => {

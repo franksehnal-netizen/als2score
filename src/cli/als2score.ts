@@ -1,22 +1,16 @@
 /**
  * als2score CLI (Node). Same core as the web app.
  *   info  <set.als>
- *   score <set.als> --track <name|id> --out <file.musicxml>
+ *   score <set.als> [--profile <p.json>] [--out <dir>]   (no profile → auto-suggest, saved next to the output)
+ *   suggest <set.als> --out <p.json>
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
-import { parseAls } from '../core/parse/parseAls';
-import { expandClips } from '../core/prepare/expandClips';
-import { DEFAULT_QUANTIZE, quantize } from '../core/quantize/quantize';
-import { estimateKey, keyFromScale } from '../core/notate/keyEstimate';
-import { MeterMap } from '../core/notate/meter';
-import { notatePart } from '../core/notate/part';
-import type { Score } from '../core/notate/score';
-import { Rational } from '../core/time/rational';
-import { legatoTrim } from '../core/voice/legato';
-import { writeMusicXml } from '../core/write/musicxml';
-import { validateScore } from '../core/write/validate';
+import { basename, dirname, extname, join } from 'node:path';
+import { parseProfile, serializeProfile, type Profile } from '../core/map/profile';
+import { suggestProfile } from '../core/map/suggest';
 import type { LiveSet } from '../core/model';
+import { parseAls } from '../core/parse/parseAls';
+import { runPipeline } from '../core/pipeline';
 
 function arg(args: string[], name: string): string | undefined {
   const i = args.indexOf(name);
@@ -41,40 +35,68 @@ function info(path: string) {
   }
 }
 
+/** Title from the set file name: "Zlin_City_Global Expansion_v03.als" → "Global Expansion". */
+function titleFromPath(path: string): string {
+  return basename(path, extname(path))
+    .replace(/^\[[^\]]*\]_?/, '')
+    .replace(/^Zl[ií]n[ _]City[ _-]*/i, '')
+    .replace(/[ _-]*v\d+$/i, '')
+    .replace(/_/g, ' ')
+    .trim();
+}
+
+function suggestFor(path: string, set: LiveSet): Profile {
+  const p = suggestProfile(set);
+  p.settings.title = titleFromPath(path);
+  return p;
+}
+
 function score(path: string, args: string[]) {
-  const sel = arg(args, '--track');
-  const out = arg(args, '--out');
-  if (!sel || !out) throw new Error('score: chybí --track nebo --out');
+  const outDir = arg(args, '--out') ?? 'out';
+  const profilePath = arg(args, '--profile');
   const set = load(path);
-  const track = set.tracks.find((t) => t.id === sel || t.name === sel);
-  if (!track) throw new Error(`stopa nenalezena: ${sel}`);
-  const { notes, warnings: w1 } = expandClips(track);
-  const { notes: q, warnings: w2 } = quantize(notes, DEFAULT_QUANTIZE);
-  const qn = legatoTrim(q, Rational.of(1, 2));
-  const key = (set.scale && keyFromScale(set.scale)) ?? estimateKey(qn);
-  const lastEnd = qn.reduce((a, n) => Rational.max(a, n.end), Rational.of(4));
-  const meter = new MeterMap(set.timeSigs, { startBeat: Rational.of(0), endBeat: lastEnd });
-  const { measures, warnings: w3 } = notatePart(qn, meter, key, { voiceMode: 'chord' });
-  const score: Score = {
-    title: track.name,
-    composer: '',
-    arranger: '',
-    groups: [],
-    parts: [{ id: 'P1', name: track.name, abbr: track.name, staves: 1, clefs: [{ sign: 'G', line: 2 }], measures }],
-  };
-  const warnings = [...w1, ...w2, ...w3, ...meter.warnings, ...validateScore(score)];
-  mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, writeMusicXml(score), 'utf8');
-  console.log(`${out}: ${score.parts[0].measures.length} taktů, ${notes.length} not, tónina ${key.fifths} ${key.mode}, varování ${warnings.length}`);
-  for (const w of warnings.slice(0, 10)) console.log(`  ⚠ ${w.code}: ${w.message}`);
+  let profile: Profile;
+  if (profilePath) {
+    const parsed = parseProfile(readFileSync(profilePath, 'utf8'));
+    for (const w of parsed.warnings) console.log(`  ⚠ ${w.code}: ${w.message}`);
+    profile = parsed.profile;
+  } else profile = suggestFor(path, set);
+  const title = arg(args, '--title');
+  if (title) profile.settings.title = title;
+  const t0 = performance.now();
+  const r = runPipeline(set, profile);
+  const ms = Math.round(performance.now() - t0);
+  mkdirSync(outDir, { recursive: true });
+  const out = join(outDir, r.fileName);
+  writeFileSync(out, r.musicxml, 'utf8');
+  if (!profilePath) {
+    writeFileSync(`${out}.profile.json`, serializeProfile(profile), 'utf8');
+    console.log(`profil (auto-návrh): ${out}.profile.json`);
+  }
+  const counts = new Map<string, number>();
+  for (const w of r.warnings) counts.set(w.code, (counts.get(w.code) ?? 0) + 1);
+  console.log(`${out}: ${r.score.parts.length} partů, ${r.score.parts[0]?.measures.length ?? 0} taktů, ${ms} ms`);
+  console.log(`varování ${r.warnings.length}: ${[...counts].map(([c, k]) => `${c} ${k}`).join(', ') || '–'}`);
+}
+
+function suggest(path: string, args: string[]) {
+  const out = arg(args, '--out');
+  if (!out) throw new Error('suggest: chybí --out');
+  const profile = suggestFor(path, load(path));
+  mkdirSync(dirname(out) || '.', { recursive: true });
+  writeFileSync(out, serializeProfile(profile), 'utf8');
+  const ok = profile.tracks.filter((t) => t.status === 'OK').length;
+  console.log(`${out}: ${profile.parts.length} partů, ${ok}/${profile.tracks.length} stop OK`);
+  for (const t of profile.tracks) console.log(`  ${t.status}\t${t.key.name}\t${t.targets.join(',') || t.note}${t.articulation ? `\t(${t.articulation})` : ''}`);
 }
 
 const [cmd, file, ...rest] = process.argv.slice(2);
 try {
   if (cmd === 'info' && file) info(file);
   else if (cmd === 'score' && file) score(file, rest);
+  else if (cmd === 'suggest' && file) suggest(file, rest);
   else {
-    console.error('použití: als2score info <set.als> | score <set.als> --track <název|id> --out <soubor.musicxml>');
+    console.error('použití: als2score info <set.als> | score <set.als> [--profile <p.json>] [--out <složka>] | suggest <set.als> --out <p.json>');
     process.exit(2);
   }
 } catch (e) {

@@ -11,6 +11,9 @@ describe('normalizeName', () => {
   it('keeps plain names', () => {
     expect(normalizeName('Violoncella')).toBe('violoncella');
   });
+  it('strips the Live 10 hyphenated track number', () => {
+    expect(normalizeName('6-Kontakt 7')).toBe('kontakt 7');
+  });
   it('removes diacritics and collapses spaces', () => {
     expect(normalizeName('  12   Lesní  Roh ')).toBe('lesni roh');
   });

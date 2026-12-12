@@ -37,11 +37,28 @@ describe('detectRolls', () => {
 });
 
 describe('percussionPart', () => {
-  it('single instrument: one line, every pitch displayed on B4, simultaneous hits merged', () => {
+  it('single instrument: one line, every pitch displayed on F5 (MuseScore draws the single line there), simultaneous hits merged', () => {
     const r = percussionPart([q(36, 0), q(38, 0), q(40, 1)], findInstrument('snare'));
     expect(r.staffLines).toBe(1);
     expect(r.notes).toHaveLength(2);
-    expect([...new Set([...r.displayMap.values()].map((d) => `${d.step}${d.octave}`))]).toEqual(['B4']);
+    expect([...new Set([...r.displayMap.values()].map((d) => `${d.step}${d.octave}`))]).toEqual(['F5']);
+  });
+
+  it('single instrument: short hits last until the next hit, at most one beat', () => {
+    const r = percussionPart([q(36, 0, 0.25), q(36, 0.5, 0.25), q(36, 3, 0.25)], findInstrument('taiko'));
+    expect(r.notes.map((n) => [n.start.toNumber(), n.end.toNumber()])).toEqual([
+      [0, 0.5],
+      [0.5, 1.5],
+      [3, 4],
+    ]);
+  });
+
+  it('single instrument: a hit ringing past the next onset is cut there (no second voice)', () => {
+    const r = percussionPart([q(36, 0, 2), q(36, 1, 1)], findInstrument('taiko'));
+    expect(r.notes.map((n) => [n.start.toNumber(), n.end.toNumber()])).toEqual([
+      [0, 1],
+      [1, 2],
+    ]);
   });
 
   it('drum kit: GM map on five lines, unmapped pitch warns', () => {
@@ -74,7 +91,7 @@ describe('percussion MusicXML', () => {
     expect(xml).not.toContain('<pitch>');
     const steps = [...xml.matchAll(/<display-step>(\w)<\/display-step>/g)].map((m) => m[1]);
     expect(steps.length).toBeGreaterThan(0);
-    expect(new Set(steps)).toEqual(new Set(['B']));
+    expect(new Set(steps)).toEqual(new Set(['F']));
     expect(xml).not.toContain('<accidental>');
   });
 

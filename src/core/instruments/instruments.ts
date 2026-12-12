@@ -33,7 +33,7 @@ type Row = Omit<Instrument, 'order' | 'staves'> & { staves?: 1 | 2 };
 // Listed in score order: woodwinds → brass → timpani → percussion → harp/keyboards → choir → strings.
 const ROWS: Row[] = [
   { id: 'piccolo', en: 'Piccolo', abbr: 'Picc.', cs: 'Pikola', csAbbr: 'Pic.', family: 'woodwinds', clefs: [G], range: [74, 108], transpose: { diatonic: 0, chromatic: 0, octaveChange: 1 }, defaultVoiceMode: 'voices', aliases: ['piccolo', 'picc', 'pikola'] },
-  { id: 'flute', en: 'Flute', abbr: 'Fl.', cs: 'Flétna', csAbbr: 'Fl.', family: 'woodwinds', clefs: [G], range: [60, 96], defaultVoiceMode: 'voices', aliases: ['flute', 'flutes', 'fl', 'fletna', 'flétna', 'flétny'] },
+  { id: 'flute', en: 'Flute', abbr: 'Fl.', cs: 'Flétna', csAbbr: 'Fl.', family: 'woodwinds', clefs: [G], range: [60, 98], defaultVoiceMode: 'voices', aliases: ['flute', 'flutes', 'fl', 'fletna', 'flétna', 'flétny'] },
   { id: 'oboe', en: 'Oboe', abbr: 'Ob.', cs: 'Hoboj', csAbbr: 'Hob.', family: 'woodwinds', clefs: [G], range: [58, 91], defaultVoiceMode: 'voices', aliases: ['oboe', 'oboes', 'ob', 'hoboj', 'hoboje'] },
   { id: 'clarinet', en: 'Clarinet in B♭', abbr: 'Cl. in B♭', cs: 'Klarinet in B', csAbbr: 'Klar.', family: 'woodwinds', clefs: [G], range: [50, 94], transpose: { diatonic: -1, chromatic: -2 }, defaultVoiceMode: 'voices', aliases: ['clarinet', 'clarinets', 'cl', 'klarinet', 'klarinety'] },
   { id: 'bassoon', en: 'Bassoon', abbr: 'Bsn.', cs: 'Fagot', csAbbr: 'Fag.', family: 'woodwinds', clefs: [F], range: [34, 75], defaultVoiceMode: 'voices', aliases: ['bassoon', 'bassoons', 'bsn', 'fagot', 'fagoty'] },

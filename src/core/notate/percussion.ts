@@ -19,7 +19,9 @@ const KIT: [number[], PercDisplay][] = [
   [[49, 57], { step: 'A', octave: 5, notehead: 'x' }],
 ];
 const UNMAPPED: PercDisplay = { step: 'E', octave: 4 };
-const MIDDLE: PercDisplay = { step: 'B', octave: 4 };
+/** MuseScore draws a one-line staff at the F5 position (verified by render, 2026-12-12) */
+const ONE_LINE: PercDisplay = { step: 'F', octave: 5 };
+const HIT_MAX = Rational.of(1);
 /** canonical pitch for single-line instruments (all hits are one sound) */
 const SINGLE_PITCH = 71;
 
@@ -37,7 +39,14 @@ export function percussionPart(
         if (n.end.gt(same.end)) same.end = n.end;
       } else out.push({ ...n, pitch: SINGLE_PITCH });
     }
-    displayMap.set(SINGLE_PITCH, MIDDLE);
+    // one sound: a hit is written until the next one (at most one beat), never past it
+    for (let i = 0; i < out.length; i++) {
+      const next = out[i + 1]?.start;
+      let end = out[i].start.add(HIT_MAX);
+      if (next && next.lt(end)) end = next;
+      out[i].end = end;
+    }
+    displayMap.set(SINGLE_PITCH, ONE_LINE);
     return { notes: out, displayMap, staffLines: 1, warnings };
   }
   for (const p of new Set(notes.map((n) => n.pitch))) {

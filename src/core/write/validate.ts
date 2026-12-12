@@ -10,7 +10,7 @@ export function validateScore(score: Score): Warning[] {
     w.push({ code: 'invariant', message: `Chyba zápisu: ${message}`, part, measure });
   for (const p of score.parts) {
     let ts: [number, number] = [4, 4];
-    /** per voice slot: pitches awaiting a tie stop */
+    /** per voice number: pitches awaiting a tie stop */
     const pendingTies = new Map<number, Set<number>>();
     for (const m of p.measures) {
       if (m.timeSig) ts = m.timeSig;
@@ -30,10 +30,11 @@ export function validateScore(score: Score): Warning[] {
             gStart = null;
           }
         }
-        // ties pair with the next note event of the same voice slot
-        let pending = pendingTies.get(vi) ?? new Set<number>();
+        // ties pair with the next note event of the same voice number (voice slots shift when a secondary voice is omitted)
+        const vno = voice[0]?.voice ?? vi;
+        let pending = pendingTies.get(vno) ?? new Set<number>();
         for (const e of voice) pending = checkTies(e, pending, () => bad(p.name, m.number, 'nespárovaná ligatura'));
-        pendingTies.set(vi, pending);
+        pendingTies.set(vno, pending);
       });
     }
     for (const [, s] of pendingTies) if (s.size) bad(p.name, p.measures.length, 'ligatura na konci partu');

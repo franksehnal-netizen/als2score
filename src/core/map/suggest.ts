@@ -1,5 +1,7 @@
 import { INSTRUMENTS, type Instrument } from '../instruments/instruments';
 import type { LiveSet, Track } from '../model';
+import { expandClips } from '../prepare/expandClips';
+import { suggestKeyswitchBelow } from '../prepare/filters';
 import { mappableTracks } from './matchTracks';
 import { emptyProfile, normalizeName, type PartDef, type Profile, type TrackMapping } from './profile';
 
@@ -67,6 +69,7 @@ export function suggestProfile(set: LiveSet): Profile {
       m.status = 'OK';
       m.targets = [inst.id];
       m.voiceMode = inst.defaultVoiceMode;
+      if (!inst.percussion) m.keyswitchBelow = suggestKeyswitchBelow(expandClips(t).notes, inst);
     }
     profile.tracks.push(m);
   }

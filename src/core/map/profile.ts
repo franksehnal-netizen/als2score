@@ -84,7 +84,7 @@ export function normalizeName(s: string): string {
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/^\d+\s+/, '');
+    .replace(/^\d+(\s+|\s*-\s*)/, '');
 }
 
 export function serializeProfile(p: Profile): string {

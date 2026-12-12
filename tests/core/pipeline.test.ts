@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest';
+import type { MidiNote } from '../../src/core/model';
+import { suggestProfile } from '../../src/core/map/suggest';
+import { parseAls } from '../../src/core/parse/parseAls';
+import { extendShortNotes, runPipeline } from '../../src/core/pipeline';
+import type { QNote } from '../../src/core/quantize/quantize';
+import { Rational } from '../../src/core/time/rational';
+import { makeAls } from '../helpers/makeAls';
+import { xsdErrors } from '../helpers/xsd';
+
+const n = (pitch: number, time: number, duration: number): MidiNote => ({ pitch, time, duration, velocity: 100, enabled: true });
+const clip = (notes: MidiNote[]) => [{ time: 0, currentEnd: 16, loop: { start: 0, end: 16, on: false }, notes }];
+
+function fixture() {
+  const set = parseAls(
+    makeAls({
+      version: 12,
+      tempo: 120,
+      tempoEnvelope: [
+        { time: 0, value: 120 },
+        { time: 8, value: 120 },
+        { time: 8, value: 100 },
+      ],
+      locators: [
+        { time: 4, name: 'A' },
+        { time: 8, name: 'B' },
+      ],
+      tracks: [
+        { id: 1, kind: 'group', name: '10 BRASS' },
+        {
+          id: 2, kind: 'midi', name: '11 Brass Stacatto', groupId: 1,
+          clips: clip([
+            n(0, 0, 0.1), n(67, 0, 1), n(64, 0, 1), n(60, 0, 1),
+            n(72, 2, 1),
+            n(2, 4, 0.1), n(69, 4, 1), n(65, 4, 1), n(62, 4, 1),
+          ]),
+        },
+        { id: 3, kind: 'group', name: '20 STRINGS' },
+        { id: 4, kind: 'midi', name: '21 Violins Pizz', groupId: 3, clips: clip([0, 1, 2, 3].map((t) => n(67, t, 0.25))) },
+        { id: 5, kind: 'midi', name: '22 Violins Trem', groupId: 3, clips: clip([n(67, 8, 4)]) },
+        { id: 6, kind: 'midi', name: '30 Piano', clips: clip([n(48, 0, 2), n(76, 0, 2), n(79, 2, 2), n(43, 2, 2)]) },
+      ],
+    }),
+  );
+  const profile = suggestProfile(set);
+  const tpt = (num: number) => ({ id: `tpt${num}`, instrumentId: 'trumpet', name: 'Trumpet in B♭', abbr: 'Tpt.', number: num });
+  const piano = profile.parts.find((p) => p.instrumentId === 'piano')!;
+  const violins = { ...profile.parts.find((p) => p.instrumentId === 'violins')!, number: 1 };
+  profile.parts = [tpt(2), tpt(3), { id: 'tbn1', instrumentId: 'trombone', name: 'Trombone', abbr: 'Tbn.', number: 1 }, piano, violins];
+  const brass = profile.tracks.find((t) => t.key.name === '11 Brass Stacatto')!;
+  Object.assign(brass, { status: 'OK', targets: ['tpt2', 'tpt3', 'tbn1'], distribute: 'split', keyswitchBelow: 36, voiceMode: 'voices' });
+  profile.settings.title = 'Pipeline Test';
+  return { set, profile };
+}
+
+describe('runPipeline', () => {
+  const { set, profile } = fixture();
+  const r = runPipeline(set, profile);
+
+  it('writes the five parts in profile (orchestral) order with display names', () => {
+    expect(r.score.parts.map((p) => p.name)).toEqual(['Trumpet in B♭ 2', 'Trumpet in B♭ 3', 'Trombone 1', 'Piano', 'Violins I']);
+    expect(r.fileName).toBe('ZlinCity_MUS_PipelineTest_FullScore_v01.musicxml');
+  });
+
+  it('removes keyswitches with a warning and splits the brass chord top-down', () => {
+    expect(r.warnings.some((w) => w.code === 'keyswitch')).toBe(true);
+    const firstPitches = (i: number) =>
+      r.score.parts[i].measures[0].voices[0].find((e) => e.kind === 'note')!.pitches.map((p) => p.midi);
+    // trumpets are written a major second up
+    expect(firstPitches(0)).toEqual([69]);
+    expect(firstPitches(1)).toEqual([66]);
+    expect(firstPitches(2)).toEqual([60]);
+  });
+
+  it('writes pizz. / trem. techniques, piano on two staves, transposition', () => {
+    expect(r.musicxml).toContain('<words>pizz.</words>');
+    expect(r.musicxml).toContain('<words>trem.</words>');
+    expect(r.musicxml).toContain('<staves>2</staves>');
+    expect(r.musicxml).toContain('<chromatic>-2</chromatic>');
+    expect(r.musicxml).toContain('<tremolo type="single">3</tremolo>');
+  });
+
+  it('writes tempo marks and rehearsal letters on the first part', () => {
+    const top = r.score.parts[0].measures;
+    expect(top[0].directions.find((d) => d.kind === 'tempo')?.bpm).toBe(120);
+    expect(top[2].directions.find((d) => d.kind === 'tempo')?.bpm).toBe(100);
+    expect(top[1].directions.find((d) => d.kind === 'rehearsal')?.text).toBe('A');
+    expect(top[2].directions.find((d) => d.kind === 'rehearsal')?.text).toBe('B');
+  });
+
+  it('has no invariant warnings and validates against the XSD', async () => {
+    expect(r.warnings.filter((w) => w.code === 'invariant')).toEqual([]);
+    expect(await xsdErrors(r.musicxml)).toEqual([]);
+  });
+
+  it('keeps a part without notes as rests', () => {
+    const p2 = fixture();
+    p2.profile.parts.push({ id: 'fl', instrumentId: 'flute', name: 'Flute', abbr: 'Fl.' });
+    const r2 = runPipeline(p2.set, p2.profile);
+    const fl = r2.score.parts.find((p) => p.name === 'Flute')!;
+    expect(fl.measures.length).toBe(r2.score.parts[0].measures.length);
+    expect(fl.measures.every((m) => m.voices[0].every((e) => e.kind === 'rest'))).toBe(true);
+  });
+});
+
+describe('extendShortNotes', () => {
+  const q = (pitch: number, s: number, e: number): QNote => ({ pitch, start: Rational.fromFloat(s, 96), end: Rational.fromFloat(e, 96), velocity: 100, trackId: 't' });
+  it('lengthens short notes to the next onset, at most one beat', () => {
+    const out = extendShortNotes([q(67, 0, 0.25), q(67, 0.5, 0.75), q(67, 3, 3.25)], Rational.of(1));
+    expect(out.map((x) => [x.start.toNumber(), x.end.toNumber()])).toEqual([
+      [0, 0.5],
+      [0.5, 1.5],
+      [3, 4],
+    ]);
+  });
+  it('chord tones keep a common end', () => {
+    const out = extendShortNotes([q(67, 0, 0.25), q(64, 0, 0.25), q(67, 2, 2.25)], Rational.of(1));
+    expect(out.slice(0, 2).map((x) => x.end.toNumber())).toEqual([1, 1]);
+  });
+});
