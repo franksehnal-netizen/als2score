@@ -2,6 +2,7 @@
 import type { Warning } from '../model';
 import type { QNote } from '../quantize/quantize';
 import type { Rational } from '../time/rational';
+import { legatoFill } from '../voice/legato';
 import { assignVoices, type VoiceMode } from '../voice/voices';
 import { applyAccidentals } from './accidentals';
 import { beamVoice } from './beams';
@@ -18,6 +19,8 @@ export interface StaffOptions {
   firstVoice?: number;
   /** notate the key signature into the first measure */
   writeKey?: boolean;
+  /** fill gaps up to this many beats to the next onset of the same voice (after voice assignment) */
+  fillGap?: Rational;
 }
 
 /** Group a voice's notes into chords (same start/end) with spellings from the melodic top line. */
@@ -43,7 +46,10 @@ export function notateStaff(
   key: Key,
   o: StaffOptions,
 ): { voicesByMeasure: Event[][][]; warnings: Warning[]; divAt: Rational[] } {
-  const { voices, warnings, divAt } = assignVoices(notes, o.voiceMode);
+  const assigned = assignVoices(notes, o.voiceMode);
+  const { warnings, divAt } = assigned;
+  // per-voice legato: a note reaches the next onset of its own voice (no overlap possible within a voice)
+  const voices = o.fillGap ? assigned.voices.map((v) => legatoFill(v, o.fillGap!)) : assigned.voices;
   const vnotes = voices.map((v) => toVoiceNotes(v, key));
   const staff = o.staff ?? 1;
   const first = o.firstVoice ?? (staff === 2 ? 5 : 1);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MeterMap } from '../../../src/core/notate/meter';
-import { notatePart } from '../../../src/core/notate/part';
+import { notatePart, notateStaff } from '../../../src/core/notate/part';
 import type { QNote } from '../../../src/core/quantize/quantize';
 import { r, Rational } from '../../../src/core/time/rational';
 import { validateScore } from '../../../src/core/write/validate';
@@ -32,5 +32,34 @@ describe('notatePart', () => {
     const s = { title: 'T', composer: '', arranger: '', groups: [], parts: [{ id: 'P1', name: 'X', abbr: 'X', staves: 1 as const, clefs: [], measures }] };
     expect(validateScore(s)).toEqual([]);
     expect(warnings).toEqual([]);
+  });
+});
+
+describe('notateStaff fillGap', () => {
+  const meter = new MeterMap([{ time: 0, num: 4, den: 4 }], { startBeat: r(0), endBeat: r(4) });
+  const key = { fifths: 0, mode: 'major' as const };
+  const f = (x: number) => Rational.fromFloat(x, 960);
+  const n = (p: number, s: number, e: number) => q(p, f(s), f(e));
+  /** voice `vi` of measure 1 as "n<chord size>:<duration>" / "r:<duration>" */
+  const seq = (notes: QNote[], fillGap?: Rational, vi = 0) =>
+    notateStaff(notes, meter, key, { voiceMode: 'chord', ...(fillGap ? { fillGap } : {}) })
+      .voicesByMeasure[0][vi].map((e) => `${e.kind === 'rest' ? 'r' : 'n' + e.pitches.length}:${e.duration.toString()}`);
+  const inner = [n(72, 0, 2.25), n(67, 1, 2), n(67, 2, 3), n(74, 3, 4)];
+
+  it('held melody reaches its own next onset over an inner voice', () => {
+    expect(seq(inner, r(2))).toEqual(['n1:3', 'n1:1']);
+  });
+  it('chord tones stay together', () => {
+    expect(seq([n(60, 0, 1.75), n(64, 0, 1.75), n(67, 2, 3)], r(1, 4))).toEqual(['n2:2', 'n1:1', 'r:1']);
+  });
+  it('gap above fillGap keeps the rest', () => {
+    expect(seq([n(60, 0, 1), n(62, 3, 4)], r(1, 4))).toEqual(['n1:1', 'r:1', 'r:1', 'n1:1']);
+  });
+  it('last note untouched', () => {
+    expect(seq([n(60, 0, 1)], r(2))).toEqual(['n1:1', 'r:1', 'r:2']);
+  });
+  it('no fillGap = unchanged output', () => {
+    expect(seq(inner)).toEqual(seq(inner, undefined));
+    expect(seq(inner)).not.toEqual(['n1:3', 'n1:1']);
   });
 });
