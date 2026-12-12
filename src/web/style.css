@@ -39,3 +39,12 @@ button.primary { background: #2b5797; color: #fff; border: 0; padding: 8px 14px;
 .feedback { position: relative; margin-left: auto; }
 .feedback-pop { position: absolute; right: 0; top: 34px; z-index: 10; width: 380px; background: #fff; border: 1px solid #ccc; border-radius: 4px; padding: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
 .feedback-pop textarea { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
+.viewtoggle { margin-left: 8px; }
+.compare .slots { display: flex; gap: 24px; margin: 8px 0 12px; }
+.compare .slot { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+table.cats { border-collapse: collapse; margin-bottom: 10px; }
+table.cats td { padding: 3px 12px 3px 0; border-bottom: 1px solid #eee; cursor: pointer; }
+table.cats tr.sel td { background: #fff5d6; }
+table.cats td.num { text-align: right; font-variant-numeric: tabular-nums; }
+ul.places { list-style: none; padding: 0; margin: 0; font-size: 12px; max-height: 700px; overflow: auto; }
+ul.places li { padding: 2px 0; border-bottom: 1px solid #f0f0f0; }

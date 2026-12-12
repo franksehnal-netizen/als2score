@@ -3,9 +3,12 @@
  *   info  <set.als>
  *   score <set.als> [--profile <p.json>] [--out <dir>]   (no profile → auto-suggest, saved next to the output)
  *   suggest <set.als> --out <p.json>
+ *   compare <ours.musicxml> <theirs.musicxml> [--map <map.json>] [--out <report.json>]
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
+import { CATEGORIES, compareScores, type CompareReport } from '../core/compare/compare';
+import { readMusicXml } from '../core/compare/readMusicXml';
 import { parseProfile, serializeProfile, type Profile } from '../core/map/profile';
 import { suggestProfile } from '../core/map/suggest';
 import type { LiveSet } from '../core/model';
@@ -90,13 +93,35 @@ function suggest(path: string, args: string[]) {
   for (const t of profile.tracks) console.log(`  ${t.status}\t${t.key.name}\t${t.targets.join(',') || t.note}${t.articulation ? `\t(${t.articulation})` : ''}`);
 }
 
+const CAT_CS: Record<string, string> = { spelling: 'pravopis', pitch: 'výška', rhythm: 'rytmus', voices: 'hlasy', added: 'přidáno', removed: 'smazáno', marks: 'značky' };
+
+export function printReport(rep: CompareReport): void {
+  for (const c of CATEGORIES) console.log(`${CAT_CS[c].padEnd(10)} ${rep.perCategory[c]}`);
+  console.log(`${'aranžmá'.padEnd(10)} ${rep.arrangement.length} taktů (nepočítá se)`);
+  if (rep.unpaired.ours.length || rep.unpaired.theirs.length)
+    console.log(`nespárované party – naše: ${rep.unpaired.ours.join(', ') || '–'}; opravené: ${rep.unpaired.theirs.join(', ') || '–'}`);
+}
+
+function compare(oursPath: string, args: string[]) {
+  const theirsPath = args[0];
+  if (!theirsPath || theirsPath.startsWith('--')) throw new Error('chybí druhý soubor (opravená verze)');
+  const mapPath = arg(args, '--map');
+  const map = mapPath ? (JSON.parse(readFileSync(mapPath, 'utf8')) as Record<string, string>) : {};
+  const rep = compareScores(readMusicXml(readFileSync(oursPath, 'utf8')), readMusicXml(readFileSync(theirsPath, 'utf8')), map);
+  const out = arg(args, '--out') ?? 'report.json';
+  writeFileSync(out, JSON.stringify(rep, null, 2), 'utf8');
+  printReport(rep);
+  console.log(`→ ${out}`);
+}
+
 const [cmd, file, ...rest] = process.argv.slice(2);
 try {
   if (cmd === 'info' && file) info(file);
   else if (cmd === 'score' && file) score(file, rest);
   else if (cmd === 'suggest' && file) suggest(file, rest);
+  else if (cmd === 'compare' && file) compare(file, rest);
   else {
-    console.error('použití: als2score info <set.als> | score <set.als> [--profile <p.json>] [--out <složka>] | suggest <set.als> --out <p.json>');
+    console.error('použití: als2score info <set.als> | score <set.als> [--profile <p.json>] [--out <složka>] | suggest <set.als> --out <p.json> | compare <naše.musicxml> <opravené.musicxml> [--map map.json] [--out report.json]');
     process.exit(2);
   }
 } catch (e) {

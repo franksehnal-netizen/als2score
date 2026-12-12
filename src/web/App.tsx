@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { parseProfile, serializeProfile, type Profile, type TrackMapping } from '../core/map/profile';
 import type { Warning } from '../core/model';
 import { download } from './download';
+import { ComparePage } from './components/ComparePage';
 import { FeedbackButton } from './components/FeedbackButton';
 import { Preview } from './components/Preview';
 import { SettingsPanel } from './components/SettingsPanel';
@@ -33,6 +34,7 @@ export function App() {
   const [jump, setJump] = useState<{ measure: number; seq: number } | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const suggestedRef = useRef<Profile | null>(null);
+  const [view, setView] = useState<'score' | 'compare'>('score');
 
   const send = (m: WorkerRequest, transfer: Transferable[] = []) => worker.current?.postMessage(m, transfer);
 
@@ -135,7 +137,11 @@ export function App() {
         )}
         {set && profile && <FeedbackButton setName={set.name} profile={profile} warnings={result?.warnings ?? []} />}
         {busy && <span class="busy">{busy}</span>}
+        <button class="viewtoggle" onClick={() => setView(view === 'score' ? 'compare' : 'score')}>
+          {view === 'score' ? 'Porovnat' : '← Převod'}
+        </button>
       </header>
+      <div hidden={view !== 'score'}>
       {error && <p class="error">⚠ {error}</p>}
       {info && <p class="info">{info}</p>}
       {!set && !busy && <p class="hint">Otevři Live Set (.als). Vše se zpracuje v prohlížeči, soubor nikam neodchází.</p>}
@@ -171,6 +177,8 @@ export function App() {
           </section>
         </>
       )}
+      </div>
+      {view === 'compare' && <ComparePage />}
     </div>
   );
 }
