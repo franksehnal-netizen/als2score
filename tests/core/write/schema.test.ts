@@ -1,6 +1,4 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { validateXML } from 'xmllint-wasm';
 import { applyAccidentals } from '../../../src/core/notate/accidentals';
 import { beamVoice } from '../../../src/core/notate/beams';
 import { fillVoice } from '../../../src/core/notate/durations';
@@ -9,18 +7,7 @@ import type { Score } from '../../../src/core/notate/score';
 import { spellOne } from '../../../src/core/notate/spelling';
 import { r } from '../../../src/core/time/rational';
 import { writeMusicXml } from '../../../src/core/write/musicxml';
-
-const dir = new URL('../../schema/', import.meta.url);
-const schemaFile = (f: string) => ({ fileName: f, contents: readFileSync(new URL(f, dir), 'utf8') });
-
-export async function xsdErrors(xml: string): Promise<string[]> {
-  const res = await validateXML({
-    xml: [{ fileName: 'score.musicxml', contents: xml.replace(/<!DOCTYPE[^>]*>/, '') }],
-    schema: [schemaFile('musicxml.xsd')],
-    preload: [schemaFile('xml.xsd'), schemaFile('xlink.xsd')],
-  });
-  return res.errors.map((e) => e.rawMessage);
-}
+import { xsdErrors } from '../../helpers/xsd';
 
 export function sampleScore(): Score {
   const m = (start: number): MeasureSpan => ({ number: 1, start: r(start), length: r(4), num: 4, den: 4 });
