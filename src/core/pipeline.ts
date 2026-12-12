@@ -162,7 +162,7 @@ function buildPart(
     const all = fill(streams.flatMap((s) => s.notes));
     const pp = percussionPart(all, inst);
     warnings.push(...pp.warnings, ...detectRolls(all, meter).map((w) => ({ ...w, part: names.name })));
-    const st = notateStaff(pp.notes, meter, { fifths: 0, mode: 'major' }, { voiceMode: 'chord', ...vf });
+    const st = notateStaff(pp.notes, meter, { fifths: 0, mode: 'major' }, { voiceMode: 'chord' }); // no per-voice fill: percussionPart sets hit lengths
     warnings.push(...st.warnings);
     const measures = assembleMeasures([st.voicesByMeasure], meter, 0, false);
     applyPercussionDisplay(measures, pp.displayMap);

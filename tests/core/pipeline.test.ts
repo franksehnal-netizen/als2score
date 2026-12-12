@@ -197,3 +197,16 @@ describe('extendShortNotes', () => {
     expect(out.slice(0, 2).map((x) => x.end.toNumber())).toEqual([1, 1]);
   });
 });
+
+describe('runPipeline percussion durations', () => {
+  it('a single-line hit keeps its one-beat cap (no legato tie into a sixteenth)', () => {
+    const set = parseAls(makeAls({ version: 12, tempo: 120, tracks: [{ id: 1, kind: 'midi', name: '40 Tam-tam', clips: clip([n(52, 0, 0.125), n(52, 1.25, 0.125)]) }] }));
+    const profile = suggestProfile(set);
+    const tt = profile.tracks.find((t) => t.key.name === '40 Tam-tam')!;
+    Object.assign(tt, { status: 'OK', targets: [profile.parts[0].id] });
+    const part = runPipeline(set, profile).score.parts[0];
+    expect(profile.parts[0].instrumentId).toBe('tamtam');
+    const evs = part.measures[0].voices[0].map((e) => `${e.kind === 'rest' ? 'r' : 'n'}:${e.duration.toString()}`);
+    expect(evs.slice(0, 2)).toEqual(['n:1', 'r:1/4']);
+  });
+});
