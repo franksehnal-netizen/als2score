@@ -47,6 +47,19 @@ describe('suggestProfile', () => {
     expect(byName('45 Horns Sustaine').articulation).toBe('sus');
   });
 
+  it('detects piano hand tokens as rh / lh articulation', () => {
+    const s = suggestProfile(
+      liveSet([
+        { id: 1, kind: 'midi', name: '3 Piano RH', ...withNotes },
+        { id: 2, kind: 'midi', name: '4 Klavír levá', ...withNotes },
+      ]),
+    );
+    expect(s.tracks.map((t) => [t.articulation, t.targets[0]])).toEqual([
+      ['rh', 'piano'],
+      ['lh', 'piano'],
+    ]);
+  });
+
   it('orders parts by score order and skips group tracks', () => {
     expect(p.parts.map((x) => x.instrumentId)).toEqual(['horn', 'bassTrombone', 'violins']);
     expect(p.tracks.some((t) => t.key.name === '21 STRINGS')).toBe(false);

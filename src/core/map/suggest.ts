@@ -24,8 +24,12 @@ function findInstrumentIn(names: string[]): Instrument | null {
   return null;
 }
 
+const HANDS: Record<string, string> = { rh: 'rh', prava: 'rh', lh: 'lh', leva: 'lh' };
+
 function findArticulation(name: string): string | null {
   const toks = tokens(name);
+  const hand = toks.find((t) => HANDS[t]);
+  if (hand) return HANDS[hand];
   for (const a of ARTICULATIONS) {
     const parts = a.split(' ');
     if (parts.length > 1 ? containsPhrase(toks, parts) : toks.some((t) => t.startsWith(a))) return a;
