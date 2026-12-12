@@ -145,7 +145,9 @@ function buildPart(
   const names = partNames(part, profile.settings.language);
   const voiceMode = input.voiceMode ?? inst.defaultVoiceMode;
   const fillGap = rat(inst.sustainGap ?? LEGATO_FILL_GAP);
+  // legato twice: on the staff (shapes chords/voices) and per voice (a held note over another voice's onset)
   const fill = (ns: QNote[]) => legatoFill(ns, fillGap);
+  const vf = { fillGap };
   const base: Omit<PartScore, 'measures'> = {
     id: xmlId,
     name: names.name,
@@ -160,7 +162,7 @@ function buildPart(
     const all = fill(streams.flatMap((s) => s.notes));
     const pp = percussionPart(all, inst);
     warnings.push(...pp.warnings, ...detectRolls(all, meter).map((w) => ({ ...w, part: names.name })));
-    const st = notateStaff(pp.notes, meter, { fifths: 0, mode: 'major' }, { voiceMode: 'chord' });
+    const st = notateStaff(pp.notes, meter, { fifths: 0, mode: 'major' }, { voiceMode: 'chord', ...vf });
     warnings.push(...st.warnings);
     const measures = assembleMeasures([st.voicesByMeasure], meter, 0, false);
     applyPercussionDisplay(measures, pp.displayMap);
@@ -190,12 +192,12 @@ function buildPart(
     const lhFixed = written.filter((n) => hand.get(n.trackId) === 'lh');
     const rest = written.filter((n) => hand.get(n.trackId) !== 'rh' && hand.get(n.trackId) !== 'lh');
     const sp = splitHands(rest, profile.settings.pianoSplit - shift);
-    const rh = notateStaff(fill([...rhFixed, ...sp.rh]), meter, wKey, { voiceMode, staff: 1 });
-    const lh = notateStaff(fill([...lhFixed, ...sp.lh]), meter, wKey, { voiceMode, staff: 2, firstVoice: 5 });
+    const rh = notateStaff(fill([...rhFixed, ...sp.rh]), meter, wKey, { voiceMode, staff: 1, ...vf });
+    const lh = notateStaff(fill([...lhFixed, ...sp.lh]), meter, wKey, { voiceMode, staff: 2, firstVoice: 5, ...vf });
     warnings.push(...rh.warnings, ...lh.warnings);
     staves = [rh.voicesByMeasure, lh.voicesByMeasure];
   } else {
-    const st = notateStaff(fill(written), meter, wKey, { voiceMode });
+    const st = notateStaff(fill(written), meter, wKey, { voiceMode, ...vf });
     warnings.push(...st.warnings);
     staves = [st.voicesByMeasure];
   }
