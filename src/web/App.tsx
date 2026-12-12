@@ -1,8 +1,9 @@
-/** als2score single page (spec §7): open .als → tracks → settings → (preview, download: Task 23). */
+/** als2score single page (spec §7): open .als → tracks → settings → preview + warnings → download. */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { parseProfile, serializeProfile, type Profile, type TrackMapping } from '../core/map/profile';
 import type { Warning } from '../core/model';
 import { download } from './download';
+import { FeedbackButton } from './components/FeedbackButton';
 import { Preview } from './components/Preview';
 import { SettingsPanel } from './components/SettingsPanel';
 import { Warnings } from './components/Warnings';
@@ -132,6 +133,7 @@ export function App() {
             <span class="setname">{set.name}</span>
           </>
         )}
+        {set && profile && <FeedbackButton setName={set.name} profile={profile} warnings={result?.warnings ?? []} />}
         {busy && <span class="busy">{busy}</span>}
       </header>
       {error && <p class="error">⚠ {error}</p>}
