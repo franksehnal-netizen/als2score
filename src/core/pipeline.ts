@@ -16,7 +16,7 @@ import { applyOctaveShift, checkRange, removeKeyswitches } from './prepare/filte
 import { quantize, type QNote } from './quantize/quantize';
 import { Rational } from './time/rational';
 import { distribute, mergeTracksIntoPart, type TrackStream } from './voice/distribute';
-import { legatoTrim } from './voice/legato';
+import { legatoFill, legatoTrim } from './voice/legato';
 import { splitHands } from './voice/pianoSplit';
 import type { VoiceMode } from './voice/voices';
 import { writeMusicXml } from './write/musicxml';
@@ -28,6 +28,8 @@ const rat = (x: number) => Rational.fromFloat(x, MAX_DEN);
 /** raw notes starting this much before the range start are kept for quantization */
 const RANGE_SLACK = 1 / 16;
 const LEGATO_MAX_OVERLAP = Rational.of(1, 2);
+/** gaps up to a 1/16 before the next onset are written legato (instrument sustainGap overrides) */
+const LEGATO_FILL_GAP = 1 / 4;
 const SHORT_ARTICULATIONS = new Set(['pizz', 'stacc', 'spicc']);
 const SHORT_CAP = Rational.of(1);
 
@@ -142,6 +144,8 @@ function buildPart(
   const warnings: Warning[] = [];
   const names = partNames(part, profile.settings.language);
   const voiceMode = input.voiceMode ?? inst.defaultVoiceMode;
+  const fillGap = rat(inst.sustainGap ?? LEGATO_FILL_GAP);
+  const fill = (ns: QNote[]) => legatoFill(ns, fillGap);
   const base: Omit<PartScore, 'measures'> = {
     id: xmlId,
     name: names.name,
@@ -153,7 +157,7 @@ function buildPart(
   };
 
   if (inst.percussion) {
-    const all = streams.flatMap((s) => s.notes);
+    const all = fill(streams.flatMap((s) => s.notes));
     const pp = percussionPart(all, inst);
     warnings.push(...pp.warnings, ...detectRolls(all, meter).map((w) => ({ ...w, part: names.name })));
     const st = notateStaff(pp.notes, meter, { fifths: 0, mode: 'major' }, { voiceMode: 'chord' });
@@ -186,12 +190,12 @@ function buildPart(
     const lhFixed = written.filter((n) => hand.get(n.trackId) === 'lh');
     const rest = written.filter((n) => hand.get(n.trackId) !== 'rh' && hand.get(n.trackId) !== 'lh');
     const sp = splitHands(rest, profile.settings.pianoSplit - shift);
-    const rh = notateStaff([...rhFixed, ...sp.rh], meter, wKey, { voiceMode, staff: 1 });
-    const lh = notateStaff([...lhFixed, ...sp.lh], meter, wKey, { voiceMode, staff: 2, firstVoice: 5 });
+    const rh = notateStaff(fill([...rhFixed, ...sp.rh]), meter, wKey, { voiceMode, staff: 1 });
+    const lh = notateStaff(fill([...lhFixed, ...sp.lh]), meter, wKey, { voiceMode, staff: 2, firstVoice: 5 });
     warnings.push(...rh.warnings, ...lh.warnings);
     staves = [rh.voicesByMeasure, lh.voicesByMeasure];
   } else {
-    const st = notateStaff(written, meter, wKey, { voiceMode });
+    const st = notateStaff(fill(written), meter, wKey, { voiceMode });
     warnings.push(...st.warnings);
     staves = [st.voicesByMeasure];
   }

@@ -18,6 +18,8 @@ export interface Instrument {
   transpose?: Transpose;
   percussion?: boolean;
   defaultVoiceMode: VoiceMode;
+  /** Pedal-style legato: gaps up to this many beats before the next onset are filled (default 1/4). */
+  sustainGap?: number;
   /** Lower-case EN + CZ tokens for auto-suggestion from track names. */
   aliases: string[];
 }
@@ -49,7 +51,7 @@ const ROWS: Row[] = [
   { id: 'tamtam', en: 'Tam-tam', abbr: 'T.-t.', cs: 'Tam-tam', csAbbr: 'T.-t.', family: 'percussion', clefs: [PERC], range: GM_PERC, percussion: true, defaultVoiceMode: 'chord', aliases: ['tamtam', 'tam-tam', 'gong'] },
   { id: 'percussion', en: 'Percussion', abbr: 'Perc.', cs: 'Bicí', csAbbr: 'Bic.', family: 'percussion', clefs: [PERC], range: GM_PERC, percussion: true, defaultVoiceMode: 'chord', aliases: ['percussion', 'perc', 'drums', 'bicí', 'bici'] },
   { id: 'harp', en: 'Harp', abbr: 'Hp.', cs: 'Harfa', csAbbr: 'Hf.', family: 'keyboards', clefs: [G, F], staves: 2, range: [24, 103], defaultVoiceMode: 'chord', aliases: ['harp', 'harfa'] },
-  { id: 'piano', en: 'Piano', abbr: 'Pno.', cs: 'Klavír', csAbbr: 'Kl.', family: 'keyboards', clefs: [G, F], staves: 2, range: [21, 108], defaultVoiceMode: 'chord', aliases: ['piano', 'pno', 'klavír', 'klavir'] },
+  { id: 'piano', en: 'Piano', abbr: 'Pno.', cs: 'Klavír', csAbbr: 'Kl.', family: 'keyboards', clefs: [G, F], staves: 2, range: [21, 108], defaultVoiceMode: 'chord', sustainGap: 2, aliases: ['piano', 'pno', 'klavír', 'klavir'] },
   { id: 'celesta', en: 'Celesta', abbr: 'Cel.', cs: 'Celesta', csAbbr: 'Cel.', family: 'keyboards', clefs: [G, F], staves: 2, range: [60, 108], transpose: { diatonic: 0, chromatic: 0, octaveChange: 1 }, defaultVoiceMode: 'chord', aliases: ['celesta', 'celeste'] },
   { id: 'marimba', en: 'Marimba', abbr: 'Mar.', cs: 'Marimba', csAbbr: 'Mar.', family: 'keyboards', clefs: [G], range: [45, 96], defaultVoiceMode: 'chord', aliases: ['marimba'] },
   { id: 'xylophone', en: 'Xylophone', abbr: 'Xyl.', cs: 'Xylofon', csAbbr: 'Xyl.', family: 'keyboards', clefs: [G], range: [65, 108], transpose: { diatonic: 0, chromatic: 0, octaveChange: 1 }, defaultVoiceMode: 'chord', aliases: ['xylophone', 'xylo', 'xylofon'] },
