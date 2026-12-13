@@ -77,27 +77,27 @@ export function TrackTable({ tracks, profile, added, onChange }: Props) {
   }
 
   return (
-    <table class="tracks">
+    <table class="tracks sm">
       <thead>
         <tr>
           <th>Stopa</th>
-          <th>stav</th>
-          <th>→ party</th>
-          <th>rozděl.</th>
-          <th>pozn.</th>
+          <th>Stav</th>
+          <th>Party</th>
+          <th>Rozdělení</th>
+          <th>Poznámka</th>
         </tr>
       </thead>
       {groups.map((g) => (
         <tbody key={g.path}>
           <tr class="group">
-            <td colSpan={5}>▾ {g.path}</td>
+            <td colSpan={5}>{g.path}</td>
           </tr>
           {g.rows.map((t) => {
             const m = byId.get(t.id);
             if (!m) return null;
             return (
               <tr key={t.id} class={`st-${m.status}`}>
-                <td>
+                <td class="tname">
                   {t.name}
                   {t.muted && <span class="tag">mute</span>}
                   {added.has(t.id) && <span class="tag new">nová</span>}

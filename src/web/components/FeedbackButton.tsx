@@ -22,16 +22,18 @@ export function FeedbackButton({ setName, profile, warnings }: Props) {
   };
   return (
     <span class="feedback">
-      <button onClick={() => setOpen(!open)}>Poznámka pro vývoj</button>
+      <button class="link" onClick={() => setOpen(!open)}>
+        Poznámka pro vývoj
+      </button>
       {open && (
         <div class="feedback-pop">
           <p class="dim">Co je špatně a kde (part, takt)? Uloží se profil, varování a tahle poznámka – žádné noty ani .als.</p>
           <textarea rows={5} value={note} onInput={(e) => setNote((e.target as HTMLTextAreaElement).value)} />
-          <div>
+          <div class="row">
+            <button onClick={() => setOpen(false)}>Zrušit</button>
             <button class="primary" onClick={save} disabled={!note.trim()}>
               Uložit poznámku
-            </button>{' '}
-            <button onClick={() => setOpen(false)}>Zrušit</button>
+            </button>
           </div>
         </div>
       )}

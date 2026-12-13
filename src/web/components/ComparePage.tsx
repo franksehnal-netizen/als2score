@@ -4,16 +4,16 @@ import { CATEGORIES, compareScores, type Category, type CompareReport } from '..
 import { readMusicXml, type ReadScore } from '../../core/compare/readMusicXml';
 
 const CAT_CS: Record<Category, string> = {
-  spelling: 'pravopis',
-  pitch: 'výška',
-  rhythm: 'rytmus / délka',
-  voices: 'hlasy',
-  added: 'přidané noty',
-  removed: 'smazané noty',
-  marks: 'značky',
+  spelling: 'Pravopis',
+  pitch: 'Výška',
+  rhythm: 'Rytmus / délka',
+  voices: 'Hlasy',
+  added: 'Přidané noty',
+  removed: 'Smazané noty',
+  marks: 'Značky',
 };
 
-function FileSlot({ label, onLoad }: { label: string; onLoad: (name: string, s: ReadScore) => void }) {
+function FileSlot({ label, hint, onLoad }: { label: string; hint: string; onLoad: (name: string, s: ReadScore) => void }) {
   const [name, setName] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const pick = async (f: File | undefined) => {
@@ -28,10 +28,11 @@ function FileSlot({ label, onLoad }: { label: string; onLoad: (name: string, s: 
   };
   return (
     <label class="slot">
-      <span class="button light">{label}</span>
+      <span class="eyebrow">{label}</span>
+      <span class={name ? 'fname' : 'fname empty'}>{name || hint}</span>
+      <span class="button">{name ? 'Vyměnit' : 'Vybrat .musicxml'}</span>
       <input type="file" accept=".musicxml,.xml" hidden onChange={(e) => pick((e.target as HTMLInputElement).files?.[0])} />
-      <span>{name || '–'}</span>
-      {err && <span class="error">⚠ {err}</span>}
+      {err && <span class="error">{err}</span>}
     </label>
   );
 }
@@ -43,49 +44,62 @@ export function ComparePage() {
   const rep: CompareReport | null = ours && theirs ? compareScores(ours, theirs) : null;
   const items = rep ? rep.items.filter((i) => !filter || i.category === filter) : [];
   return (
-    <section class="compare">
-      <h2>Porovnat</h2>
-      <p class="dim">Náš výstup a Míšova opravená verze (MuseScore → Exportovat → MusicXML). Takty s víc než polovinou změněných výšek se berou jako aranžmá a nepočítají se.</p>
-      <div class="slots">
-        <FileSlot label="Náš .musicxml" onLoad={(_, s) => setOurs(s)} />
-        <FileSlot label="Opravený .musicxml" onLoad={(_, s) => setTheirs(s)} />
-      </div>
+    <div class="compare">
+      <section class="card">
+        <h2 class="card-title">Porovnat s opravenou verzí</h2>
+        <p class="lead dim">
+          Náš výstup a Míšova opravená verze (MuseScore → Exportovat → MusicXML). Takty s víc než polovinou změněných výšek se berou jako aranžmá a
+          nepočítají se.
+        </p>
+        <div class="slots">
+          <FileSlot label="Náš výstup" hint="Soubor z als2score" onLoad={(_, s) => setOurs(s)} />
+          <FileSlot label="Opravená verze" hint="Export z MuseScore" onLoad={(_, s) => setTheirs(s)} />
+        </div>
+      </section>
       {rep && (
         <>
-          <table class="cats">
-            <tbody>
-              {CATEGORIES.map((c) => (
-                <tr key={c} class={filter === c ? 'sel' : ''} onClick={() => setFilter(filter === c ? null : c)}>
-                  <td>{CAT_CS[c]}</td>
-                  <td class="num">{rep.perCategory[c]}</td>
-                </tr>
-              ))}
-              <tr class="dim">
-                <td>aranžmá (nepočítá se)</td>
-                <td class="num">{rep.arrangement.length} taktů</td>
-              </tr>
-            </tbody>
-          </table>
           {(rep.unpaired.ours.length > 0 || rep.unpaired.theirs.length > 0) && (
-            <p class="warn">
+            <p class="msg warn">
               Nespárované party – naše: {rep.unpaired.ours.join(', ') || '–'}; opravené: {rep.unpaired.theirs.join(', ') || '–'}
             </p>
           )}
-          <h3>
-            Místa {filter ? `– ${CAT_CS[filter]}` : ''} ({items.length})
-          </h3>
-          <ul class="places">
-            {items.slice(0, 2000).map((i, k) => (
-              <li key={k}>
-                <b>
-                  {i.part} t. {i.measure}
-                </b>{' '}
-                <span class="dim">{CAT_CS[i.category]}</span> {i.detail}
-              </li>
-            ))}
-          </ul>
+          <div class="compare-grid">
+            <section class="card">
+              <div class="card-head">
+                <h2 class="card-title">Opravy podle druhu</h2>
+              </div>
+              <ul class="cats">
+                {CATEGORIES.map((c) => (
+                  <li key={c} class={filter === c ? 'sel' : ''} onClick={() => setFilter(filter === c ? null : c)}>
+                    <span>{CAT_CS[c]}</span>
+                    <span class="num">{rep.perCategory[c]}</span>
+                  </li>
+                ))}
+                <li class="static">
+                  <span>Aranžmá (nepočítá se)</span>
+                  <span class="num">{rep.arrangement.length} taktů</span>
+                </li>
+              </ul>
+            </section>
+            <section class="card">
+              <div class="card-head">
+                <h2 class="card-title">Místa{filter ? ` – ${CAT_CS[filter]}` : ''}</h2>
+                <span class="dim">{items.length}</span>
+              </div>
+              <ul class="places">
+                {items.slice(0, 2000).map((i, k) => (
+                  <li key={k}>
+                    <b>
+                      {i.part} t. {i.measure}
+                    </b>{' '}
+                    <span class="dim">{CAT_CS[i.category]}</span> {i.detail}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
         </>
       )}
-    </section>
+    </div>
   );
 }
