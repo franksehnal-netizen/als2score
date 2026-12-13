@@ -26,13 +26,16 @@
 
   --w: 1180px;
   font: 400 var(--fs-base) / 1.45 'Mulish', system-ui, sans-serif;
-  color: var(--t2); background: var(--bg);
+  /* the document behind the app is the footer colour: when iOS Safari's toolbar slides back in at the bottom
+     it samples one colour instead of flipping between the dark footer and a light overscroll area */
+  color: var(--t2); background: var(--ft-bg);
+  overscroll-behavior-y: none;
   -webkit-text-size-adjust: 100%;
 }
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; }
 [hidden] { display: none !important; }
-.app { min-height: 100vh; display: flex; flex-direction: column; }
+.app { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 b, strong { color: var(--t1); font-weight: 600; }
 .dim { color: var(--t3); }
@@ -93,6 +96,7 @@ header {
   position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: var(--space-4);
   min-height: 48px; padding: 6px max(16px, calc((100% - var(--w)) / 2));
   background: var(--bg); box-shadow: inset 0 -1px 0 var(--border);
+  transform: translateZ(0); /* own layer: iOS Safari re-composites a sticky header while its toolbar collapses */
 }
 h1.wordmark { margin: 0; color: var(--t2); font-size: var(--fs-sm); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; user-select: none; }
 .tabs { display: flex; gap: 2px; }
@@ -240,7 +244,8 @@ ul.places li { padding: 6px 0; border-top: 1px solid var(--border); }
 .site-footer { margin-top: auto; color: var(--ft-t2); background: var(--ft-bg); padding: 40px max(16px, calc((100% - var(--w)) / 2)) 18px; }
 .footer-main { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-6) 32px; padding-bottom: 32px; }
 .footer-brand { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
-.footer-logo { height: 30px; width: auto; filter: grayscale(1) invert(1); opacity: .95; }
+/* pre-inverted 90 px asset: a CSS filter on the 1920 px original made iOS WebKit re-raster it while scrolling */
+.footer-logo { height: 30px; width: auto; }
 .footer-claim { margin: 0; max-width: 320px; font-weight: 600; line-height: 1.65; color: var(--ft-t1); }
 .footer-col { display: flex; flex-direction: column; gap: 10px; max-width: 360px; }
 .footer-h { margin: 0 0 var(--space-1); font-size: var(--fs-lg); font-weight: 700; color: var(--ft-t1); }
@@ -286,6 +291,10 @@ ul.places li { padding: 6px 0; border-top: 1px solid var(--border); }
   .dl-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); box-shadow: inset 0 1px 0 var(--border); }
   .dl-bar button { width: 100%; }
   .has-dl main { padding-bottom: 96px; }
+}
+/* touch: iOS fires :hover on the element under the finger at scroll start – no filter repaint there */
+@media (hover: none) {
+  button:hover, .button:hover { filter: none; }
 }
 @media (pointer: coarse) {
   button, .button { min-height: 44px; }

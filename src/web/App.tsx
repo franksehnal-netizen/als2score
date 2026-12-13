@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { parseProfile, serializeProfile, type Profile, type TrackMapping } from '../core/map/profile';
 import type { Warning } from '../core/model';
-import aeLogo from './assets/ae-logo.png';
+import aeLogo from './assets/ae-logo-white.png';
 import { download } from './download';
 import { ComparePage } from './components/ComparePage';
 import { FeedbackButton } from './components/FeedbackButton';
