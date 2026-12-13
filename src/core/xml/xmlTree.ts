@@ -33,7 +33,7 @@ export function parseXmlTree(text: string): XNode {
   });
   p.write(text).close();
   const top = root.children[0];
-  if (!top) throw new Error('Prázdný XML dokument');
+  if (!top) throw new Error('Empty XML document');
   return top;
 }
 

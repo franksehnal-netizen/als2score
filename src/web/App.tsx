@@ -76,7 +76,7 @@ export function App() {
     };
     w.onerror = (e) => {
       setBusy(null);
-      setError(e.message || 'Chyba ve Workeru');
+      setError(e.message || 'Worker error');
     };
     worker.current = w;
     return () => w.terminate();
@@ -88,7 +88,7 @@ export function App() {
     saveProfile(set.name, profile);
     const id = ++renderId.current;
     const t = setTimeout(() => {
-      setBusy('Sázím partituru…');
+      setBusy('Engraving score…');
       setError(null);
       send({ type: 'render', id, profileJson: serializeProfile(profile) });
     }, DEBOUNCE_MS);
@@ -103,7 +103,7 @@ export function App() {
     setSet(null);
     setProfile(null);
     setInfo(null);
-    setBusy(`Načítám ${file.name}…`);
+    setBusy(`Loading ${file.name}…`);
     const bytes = await file.arrayBuffer();
     send({ type: 'parse', name: file.name.replace(/\.als$/i, ''), bytes }, [bytes]);
   };
@@ -121,7 +121,7 @@ export function App() {
     setAdded(new Set(rec.added));
     setMissing(rec.missing);
     setInfo(
-      [`Profil ${file.name} načten: nové stopy ${rec.added.length}, chybějící ${rec.missing.length}.`, ...warnings.map((w) => w.message)].join(' '),
+      [`Profile ${file.name} loaded: new tracks ${rec.added.length}, missing ${rec.missing.length}.`, ...warnings.map((w) => w.message)].join(' '),
     );
   };
 
@@ -131,7 +131,7 @@ export function App() {
     setDragOver(false);
     const f = e.dataTransfer?.files?.[0];
     if (!f) return;
-    if (!/\.als$/i.test(f.name)) return setError(`${f.name} není Live Set (.als).`);
+    if (!/\.als$/i.test(f.name)) return setError(`${f.name} is not a Live Set (.als).`);
     setView('score');
     open(f);
   };
@@ -153,16 +153,16 @@ export function App() {
         <h1 class="wordmark">als2score</h1>
         <nav class="tabs">
           <button class={view === 'score' ? 'tab on' : 'tab'} onClick={() => setView('score')}>
-            Převod
+            Convert
           </button>
           <button class={view === 'compare' ? 'tab on' : 'tab'} onClick={() => setView('compare')}>
-            Porovnat
+            Compare
           </button>
         </nav>
         <div class="h-right">
           {busy && view === 'score' && <span class="busy">{busy}</span>}
           <label class="button">
-            Otevřít .als
+            Open .als
             <input type="file" accept=".als" hidden onChange={pickFile} />
           </label>
           {showDownload && (
@@ -172,7 +172,7 @@ export function App() {
                 title={result.fileName}
                 onClick={() => download(result.fileName, result.musicxml, 'application/vnd.recordare.musicxml+xml')}
               >
-                Stáhnout MusicXML
+                Download MusicXML
               </button>
             </span>
           )}
@@ -187,20 +187,20 @@ export function App() {
               <circle cx="6" cy="18" r="3" />
               <circle cx="18" cy="16" r="3" />
             </svg>
-            <h2>Přetáhni sem Live Set</h2>
-            <p>Z Ableton Live setu (.als) vznikne partitura v MusicXML – otevřeš ji v MuseScore, Sibeliu nebo Doricu.</p>
-            <span class="or">nebo</span>
+            <h2>Drop a Live Set here</h2>
+            <p>Turns an Ableton Live Set (.als) into a MusicXML score – open it in MuseScore, Sibelius or Dorico.</p>
+            <span class="or">or</span>
             <label class="button md">
-              Vybrat soubor .als
+              Choose .als file
               <input type="file" accept=".als" hidden onChange={pickFile} />
             </label>
             <div class="steps">
-              <span><b>1</b> stopy → party</span>
-              <span><b>2</b> nastavení</span>
-              <span><b>3</b> náhled a varování</span>
-              <span><b>4</b> stažení</span>
+              <span><b>1</b> tracks → parts</span>
+              <span><b>2</b> settings</span>
+              <span><b>3</b> preview and warnings</span>
+              <span><b>4</b> download</span>
             </div>
-            <p class="fine">Vše běží v prohlížeči, soubor nikam neodchází.</p>
+            <p class="fine">Everything runs in your browser – the file never leaves your computer.</p>
           </section>
         )}
         {set && profile && (
@@ -212,11 +212,11 @@ export function App() {
                   <h2 class="setname">{set.name}</h2>
                 </div>
                 <div class="actions">
-                  <button class="link" onClick={exportProfile} title="Uloží mapování stop a nastavení do .json">
-                    Uložit profil
+                  <button class="link" onClick={exportProfile} title="Saves the track mapping and settings to .json">
+                    Save profile
                   </button>
-                  <label class="button link" title="Načte mapování stop a nastavení z .json">
-                    Načíst profil
+                  <label class="button link" title="Loads the track mapping and settings from .json">
+                    Load profile
                     <input type="file" accept=".json" hidden onChange={(e) => importProfile((e.target as HTMLInputElement).files?.[0])} />
                   </label>
                   <FeedbackButton setName={set.name} profile={profile} warnings={result?.warnings ?? []} />
@@ -225,12 +225,12 @@ export function App() {
               {info && <p class="msg info">{info}</p>}
               <details class="row" open={tracksOpen} onToggle={(e) => setTracksOpen((e.target as HTMLDetailsElement).open)}>
                 <summary>
-                  <span class="row-label">Stopy</span>
+                  <span class="row-label">Tracks</span>
                   <span class="row-value">{trackSummary(set, profile)}</span>
                 </summary>
                 <div class="row-body">
                   {missing.length > 0 && (
-                    <p class="msg warn">Stopy z uloženého profilu, které v setu chybí: {missing.map((m) => m.key.name).join(', ')}</p>
+                    <p class="msg warn">Tracks from the saved profile that are missing in the set: {missing.map((m) => m.key.name).join(', ')}</p>
                   )}
                   <div class="table-wrap">
                     <TrackTable tracks={set.tracks} profile={profile} added={added} onChange={setProfile} />
@@ -239,7 +239,7 @@ export function App() {
               </details>
               <details class="row">
                 <summary>
-                  <span class="row-label">Nastavení</span>
+                  <span class="row-label">Settings</span>
                   <span class="row-value">{notationSummary(profile.settings)}</span>
                 </summary>
                 <div class="row-body">
@@ -248,7 +248,7 @@ export function App() {
               </details>
               <details class="row">
                 <summary>
-                  <span class="row-label">Titulní strana</span>
+                  <span class="row-label">Title page</span>
                   <span class="row-value">
                     {titleSummary(profile.settings).missing && <span class="dot" />}
                     {titleSummary(profile.settings).text}
@@ -262,7 +262,7 @@ export function App() {
             <section class="card result">
               <div class="preview-col">
                 <div class="card-head">
-                  <h2 class="card-title">Náhled</h2>
+                  <h2 class="card-title">Preview</h2>
                   {result && <span class="dim">{result.fileName}</span>}
                 </div>
                 <Preview musicxml={result?.musicxml ?? null} jump={jump} />
@@ -285,7 +285,7 @@ export function App() {
           </div>
           <div class="footer-col">
             <h2 class="footer-h">als2score</h2>
-            <p>Převod Ableton Live setu do partitury v MusicXML. Vše běží v prohlížeči, soubor nikam neodchází.</p>
+            <p>Converts an Ableton Live Set into a MusicXML score. Everything runs in your browser – the file never leaves your computer.</p>
           </div>
         </div>
         <div class="footer-bottom">
@@ -302,9 +302,9 @@ export function App() {
   );
 }
 
-/** "24 stop · 18 do partitury · 9 partů" – what the folded track card holds. */
+/** "24 tracks · 18 in score · 9 parts" – what the folded track card holds. */
 function trackSummary(set: LiveSetSummary, profile: Profile): string {
   const used = profile.tracks.filter((m) => m.status === 'OK' && m.targets.length).length;
   const parts = profile.parts.length;
-  return `${set.tracks.length} stop · ${used} do partitury · ${parts} ${parts === 1 ? 'part' : parts < 5 ? 'party' : 'partů'}`;
+  return `${set.tracks.length} tracks · ${used} in score · ${parts} ${parts === 1 ? 'part' : 'parts'}`;
 }

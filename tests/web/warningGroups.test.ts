@@ -17,6 +17,6 @@ describe('groupWarnings', () => {
     ]);
     expect(g[0].items.map((w) => w.measure)).toEqual([3, 9]);
     expect(g[2].info).toBe(true);
-    expect(g[0].label).toMatch(/vrstva/);
+    expect(g[0].label).toMatch(/layer/);
   });
 });

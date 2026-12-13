@@ -55,7 +55,7 @@ export function percussionPart(
     if (!hit)
       warnings.push({
         code: 'perc-unmapped',
-        message: `Bicí: výška ${p} nemá místo v GM mapě – zapsána na E4, upravit ručně`,
+        message: `Pitch ${p} has no place in the GM map – written on E4, fix by hand`,
         track: notes.find((n) => n.pitch === p)!.trackId,
       });
   }
@@ -91,7 +91,7 @@ export function detectRolls(notes: QNote[], meter: MeterMap): Warning[] {
         const at = ns[runStart].start;
         warnings.push({
           code: 'roll',
-          message: `Víření (${i - runStart} úderů výšky ${pitch}) – zapsat jako tremolo ručně`,
+          message: `Roll (${i - runStart} hits of pitch ${pitch}) – write as a tremolo by hand`,
           measure: meter.measureAt(at),
           beat: at.toNumber(),
           track: ns[runStart].trackId,
@@ -107,6 +107,6 @@ export function detectRolls(notes: QNote[], meter: MeterMap): Warning[] {
   }
   for (const [measure, count] of [...perMeasure].sort((a, b) => a[0] - b[0]))
     if (count > DENSE)
-      warnings.push({ code: 'perc-dense', message: `Takt ${measure}: ${count} úderů – zjednodušit ručně`, measure });
+      warnings.push({ code: 'perc-dense', message: `Bar ${measure}: ${count} hits – simplify by hand`, measure });
   return warnings.sort((a, b) => (a.measure ?? 0) - (b.measure ?? 0));
 }

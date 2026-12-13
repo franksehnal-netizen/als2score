@@ -37,7 +37,7 @@ export function distribute(
     if (g.length > use.length) {
       warnings.push({
         code: 'split-overflow',
-        message: `Akord má ${g.length} tónů, ale jen ${use.length} cílů – zbytek jde akordem do posledního partu`,
+        message: `Chord has ${g.length} notes but only ${use.length} targets – the rest goes as a chord to the last part`,
         beat: g[0].start.toNumber(),
         track: g[0].trackId,
       });
@@ -45,7 +45,7 @@ export function distribute(
     if (mode === 'octaves' && g.length >= 2 && (g[0].pitch - g[g.length - 1].pitch) % 12 !== 0) {
       warnings.push({
         code: 'octaves-not-octave',
-        message: `Rozdělení v oktávách, ale interval ${g[0].pitch - g[g.length - 1].pitch} půltónů není oktáva`,
+        message: `Split in octaves, but the interval of ${g[0].pitch - g[g.length - 1].pitch} semitones is not an octave`,
         beat: g[0].start.toNumber(),
         track: g[0].trackId,
       });
@@ -96,7 +96,7 @@ export function mergeTracksIntoPart(
       else
         warnings.push({
           code: 'overlap-dropped',
-          message: `Souběh víc než dvou vrstev – nota ${n.pitch} ze stopy s nižší prioritou vynechána`,
+          message: `More than two overlapping layers – note ${n.pitch} from the lower-priority track dropped`,
           beat: n.start.toNumber(),
           track: s.trackId,
         });

@@ -7,7 +7,7 @@ import { Rational } from '../time/rational';
 export function validateScore(score: Score): Warning[] {
   const w: Warning[] = [];
   const bad = (part: string, measure: number, message: string) =>
-    w.push({ code: 'invariant', message: `Chyba zápisu: ${message}`, part, measure });
+    w.push({ code: 'invariant', message: `Notation error: ${message}`, part, measure });
   for (const p of score.parts) {
     let ts: [number, number] = [4, 4];
     /** per voice number: pitches awaiting a tie stop */
@@ -17,7 +17,7 @@ export function validateScore(score: Score): Warning[] {
       const beat = beatLength(ts[0], ts[1]);
       m.voices.forEach((voice, vi) => {
         const sum = voice.reduce((a, e) => a.add(e.duration), Rational.of(0));
-        if (!sum.eq(m.length)) bad(p.name, m.number, `hlas ${vi + 1} má délku ${sum} místo ${m.length}`);
+        if (!sum.eq(m.length)) bad(p.name, m.number, `voice ${vi + 1} has length ${sum} instead of ${m.length}`);
         // triplet groups stay within one beat
         let pos = Rational.of(0);
         let gStart: Rational | null = null;
@@ -26,18 +26,18 @@ export function validateScore(score: Score): Warning[] {
           pos = pos.add(e.duration);
           if (e.tuplet?.stop && gStart) {
             const b = gStart.div(beat).floor();
-            if (pos.gt(Rational.of(b + 1).mul(beat))) bad(p.name, m.number, 'triola přesahuje dobu');
+            if (pos.gt(Rational.of(b + 1).mul(beat))) bad(p.name, m.number, 'triplet crosses the beat');
             gStart = null;
           }
         }
         // ties pair with the next note event of the same voice number (voice slots shift when a secondary voice is omitted)
         const vno = voice[0]?.voice ?? vi;
         let pending = pendingTies.get(vno) ?? new Set<number>();
-        for (const e of voice) pending = checkTies(e, pending, () => bad(p.name, m.number, 'nespárovaná ligatura'));
+        for (const e of voice) pending = checkTies(e, pending, () => bad(p.name, m.number, 'unmatched tie'));
         pendingTies.set(vno, pending);
       });
     }
-    for (const [, s] of pendingTies) if (s.size) bad(p.name, p.measures.length, 'ligatura na konci partu');
+    for (const [, s] of pendingTies) if (s.size) bad(p.name, p.measures.length, 'tie at the end of the part');
   }
   return w;
 }

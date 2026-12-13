@@ -27,9 +27,9 @@ function EdgeInput({ edge, locators, allowEnd, onChange }: { edge: RangeEdge | n
   return (
     <span class="edge">
       <select value={kind} onChange={(e) => setKind((e.target as HTMLSelectElement).value)}>
-        <option value="bar">Takt</option>
-        {locators.length > 0 && <option value="locator">Lokátor</option>}
-        {allowEnd && <option value="end">Konec</option>}
+        <option value="bar">Bar</option>
+        {locators.length > 0 && <option value="locator">Locator</option>}
+        {allowEnd && <option value="end">End</option>}
       </select>
       {edge?.kind === 'bar' && (
         <input
@@ -52,19 +52,19 @@ function EdgeInput({ edge, locators, allowEnd, onChange }: { edge: RangeEdge | n
   );
 }
 
-const edgeText = (e: RangeEdge | null, end: string) => (!e ? end : e.kind === 'bar' ? `t. ${e.bar}` : e.name);
+const edgeText = (e: RangeEdge | null, end: string) => (!e ? end : e.kind === 'bar' ? `bar ${e.bar}` : e.name);
 
-/** One-line summary for the folded "Nastavení" row: "1/16 · trioly · tónina auto · t. 1 – konec". */
+/** One-line summary for the folded "Settings" row: "1/16 · triplets · key auto · bar 1 – end". */
 export function notationSummary(s: Settings): string {
-  const rhythm = [s.quantize.triplets && 'trioly', s.quantize.swing && 'swing'].filter(Boolean).join(', ') || 'bez triol';
-  const key = s.keyOverride ? keyName(s.keyOverride.fifths, s.keyOverride.mode) : 'tónina auto';
-  return `${s.quantize.binaryDiv === 8 ? '1/32' : '1/16'} · ${rhythm} · ${key} · ${edgeText(s.range.from, 't. 1')} – ${edgeText(s.range.to, 'konec')}`;
+  const rhythm = [s.quantize.triplets && 'triplets', s.quantize.swing && 'swing'].filter(Boolean).join(', ') || 'no triplets';
+  const key = s.keyOverride ? keyName(s.keyOverride.fifths, s.keyOverride.mode) : 'key auto';
+  return `${s.quantize.binaryDiv === 8 ? '1/32' : '1/16'} · ${rhythm} · ${key} · ${edgeText(s.range.from, 'bar 1')} – ${edgeText(s.range.to, 'end')}`;
 }
 
-/** Summary for the folded "Titulní strana" row; `null` title = missing. */
+/** Summary for the folded "Title page" row; `null` title = missing. */
 export function titleSummary(s: Settings): { text: string; missing: boolean } {
-  const rest = `v${s.version} · ${s.language === 'cs' ? 'česky' : 'anglicky'}`;
-  return s.title.trim() ? { text: `${s.title.trim()} · ${rest}`, missing: false } : { text: `chybí titul · ${rest}`, missing: true };
+  const rest = `v${s.version} · ${s.language === 'cs' ? 'Czech' : 'English'}`;
+  return s.title.trim() ? { text: `${s.title.trim()} · ${rest}`, missing: false } : { text: `title missing · ${rest}`, missing: true };
 }
 
 export function SettingsPanel({ settings: s, locators, onChange, part }: Props & { part: 'notation' | 'title' }) {
@@ -91,11 +91,11 @@ export function SettingsPanel({ settings: s, locators, onChange, part }: Props &
   if (part === 'title')
     return (
       <div class="settings">
-        {field('Titul', text('title', 'Název skladby'), 'field wide')}
-        {field('Hudba', text('composer'))}
-        {field('Aranž', text('arranger'))}
+        {field('Title', text('title', 'Title of the piece'), 'field wide')}
+        {field('Composer', text('composer'))}
+        {field('Arranger', text('arranger'))}
         {field(
-          'Verze',
+          'Version',
           <input
             type="number"
             min={1}
@@ -104,10 +104,10 @@ export function SettingsPanel({ settings: s, locators, onChange, part }: Props &
           />,
         )}
         {field(
-          'Jazyk partitury',
+          'Score language',
           <select value={s.language} onChange={(e) => set({ language: (e.target as HTMLSelectElement).value as Settings['language'] })}>
-            <option value="en">Angličtina</option>
-            <option value="cs">Čeština</option>
+            <option value="en">English</option>
+            <option value="cs">Czech</option>
           </select>,
         )}
       </div>
@@ -115,21 +115,21 @@ export function SettingsPanel({ settings: s, locators, onChange, part }: Props &
   return (
     <div class="settings">
       {field(
-        'Kvantizační mřížka',
+        'Quantize grid',
         <select value={s.quantize.binaryDiv} onChange={(e) => q({ binaryDiv: Number((e.target as HTMLSelectElement).value) as 4 | 8 })}>
           <option value={4}>1/16</option>
           <option value={8}>1/32</option>
         </select>,
       )}
       <div class="field rhythm">
-        <span class="field-label">Rytmus</span>
+        <span class="field-label">Rhythm</span>
         <div class="field switches">
-          {sw('Trioly', s.quantize.triplets, (v) => q({ triplets: v }))}
+          {sw('Triplets', s.quantize.triplets, (v) => q({ triplets: v }))}
           {sw('Swing', s.quantize.swing, (v) => q({ swing: v }))}
         </div>
       </div>
       <label class="field">
-        <span class="field-label">Tónina</span>
+        <span class="field-label">Key</span>
         <select
           value={s.keyOverride ? `${s.keyOverride.fifths}:${s.keyOverride.mode}` : 'auto'}
           onChange={(e) => {
@@ -139,7 +139,7 @@ export function SettingsPanel({ settings: s, locators, onChange, part }: Props &
             set({ keyOverride: { fifths: Number(f), mode: mode as 'major' | 'minor' } });
           }}
         >
-          <option value="auto">Automaticky</option>
+          <option value="auto">Automatic</option>
           {KEYS.map((k) => (
             <option key={k.v} value={k.v}>
               {k.label}
@@ -148,18 +148,18 @@ export function SettingsPanel({ settings: s, locators, onChange, part }: Props &
         </select>
       </label>
       {field(
-        'Zkušební značky',
+        'Rehearsal marks',
         <select value={s.rehearsal} onChange={(e) => set({ rehearsal: (e.target as HTMLSelectElement).value as Settings['rehearsal'] })}>
-          <option value="letters">Písmena A, B, C…</option>
-          <option value="locatorNames">Jména lokátorů</option>
+          <option value="letters">Letters A, B, C…</option>
+          <option value="locatorNames">Locator names</option>
         </select>,
       )}
       <div class="field">
-        <span class="field-label">Od</span>
+        <span class="field-label">From</span>
         <EdgeInput edge={s.range.from} locators={locators} allowEnd={false} onChange={(from) => from && set({ range: { ...s.range, from } })} />
       </div>
       <div class="field">
-        <span class="field-label">Do</span>
+        <span class="field-label">To</span>
         <EdgeInput edge={s.range.to} locators={locators} allowEnd onChange={(to) => set({ range: { ...s.range, to } })} />
       </div>
     </div>

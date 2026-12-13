@@ -99,28 +99,28 @@ export function parseProfile(json: string): { profile: Profile; warnings: Warnin
   try {
     raw = JSON.parse(json);
   } catch {
-    return { profile: emptyProfile(), warnings: [warn('profile-json', 'Soubor profilu není platný JSON – profil ignorován.')] };
+    return { profile: emptyProfile(), warnings: [warn('profile-json', 'The profile file is not valid JSON – profile ignored.')] };
   }
   if (!raw || typeof raw !== 'object') {
-    return { profile: emptyProfile(), warnings: [warn('profile-json', 'Soubor profilu nemá očekávanou strukturu – profil ignorován.')] };
+    return { profile: emptyProfile(), warnings: [warn('profile-json', 'The profile file does not have the expected structure – profile ignored.')] };
   }
   const r = raw as { schema?: unknown; parts?: unknown; tracks?: unknown; settings?: unknown };
   const warnings: Warning[] = [];
-  if (r.schema !== 1) warnings.push(warn('profile-schema', `Neznámá verze profilu (${String(r.schema)}) – načteno, co šlo.`));
+  if (r.schema !== 1) warnings.push(warn('profile-schema', `Unknown profile version (${String(r.schema)}) – loaded what could be read.`));
   if (!Array.isArray(r.parts) || !Array.isArray(r.tracks)) {
-    warnings.push(warn('profile-shape', 'Profilu chybí seznam partů nebo stop.'));
+    warnings.push(warn('profile-shape', 'The profile is missing its list of parts or tracks.'));
   }
   const rawParts: unknown[] = Array.isArray(r.parts) ? r.parts : [];
   const parts = rawParts.filter(isPartDef);
   if (parts.length < rawParts.length)
-    warnings.push(warn('profile-part', `Vynecháno ${rawParts.length - parts.length} partů s neznámým nástrojem nebo vadným zápisem.`));
+    warnings.push(warn('profile-part', `Skipped ${rawParts.length - parts.length} parts with an unknown instrument or a broken entry.`));
   const rawTracks: unknown[] = Array.isArray(r.tracks) ? r.tracks : [];
   const tracks = rawTracks.map(toTrackMapping).filter((t): t is TrackMapping => t !== null);
   if (tracks.length < rawTracks.length)
-    warnings.push(warn('profile-track', `Vynecháno ${rawTracks.length - tracks.length} stop s vadným zápisem.`));
+    warnings.push(warn('profile-track', `Skipped ${rawTracks.length - tracks.length} tracks with a broken entry.`));
   const bad: string[] = [];
   const settings = toSettings(isObj(r.settings) ? r.settings : {}, bad);
-  if (bad.length) warnings.push(warn('profile-field', `Neplatné hodnoty v profilu nahrazeny výchozími: ${bad.join(', ')}.`));
+  if (bad.length) warnings.push(warn('profile-field', `Invalid profile values replaced with defaults: ${bad.join(', ')}.`));
   return { profile: { schema: 1, parts, tracks, settings }, warnings };
 }
 

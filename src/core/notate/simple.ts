@@ -41,7 +41,7 @@ export function buildSimpleScore(notes: QNote[], o: SimpleOptions): { score: Sco
       continue;
     }
     if (last && n.start.lt(last.end)) {
-      warnings.push({ code: 'm1-overlap', message: `Překryv not vynechán (výška ${n.pitch})`, beat: n.start.toNumber() });
+      warnings.push({ code: 'm1-overlap', message: `Overlapping note dropped (pitch ${n.pitch})`, beat: n.start.toNumber() });
       continue;
     }
     chords.push({ start: n.start, end: n.end, pitches: [n.pitch] });

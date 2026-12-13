@@ -47,14 +47,14 @@ export function resolveRange(
     if (e.kind === 'bar') return meter.barToBeat(isEnd ? e.bar + 1 : e.bar);
     const loc = set.locators.find((l) => l.name === e.name);
     if (!loc) {
-      warnings.push({ code: 'range-locator-missing', message: `Lokátor „${e.name}" v setu není – použit výchozí rozsah` });
+      warnings.push({ code: 'range-locator-missing', message: `Locator "${e.name}" is not in the set – default range used` });
       return null;
     }
     const prev = barAtOrBefore(meter, loc.time);
     if (loc.time - prev.at.toNumber() > EPS)
       warnings.push({
         code: 'range-offbar',
-        message: `Lokátor „${e.name}" není na taktové čáře – rozsah zarovnán na předchozí čáru (takt ${prev.bar})`,
+        message: `Locator "${e.name}" is not on a barline – range aligned to the previous barline (bar ${prev.bar})`,
         beat: loc.time,
       });
     return prev.at;
@@ -133,7 +133,7 @@ export function rehearsalMarks(
     if (!exact)
       warnings.push({
         code: 'rehearsal-offbeat',
-        message: `Lokátor „${l.name}" mimo taktovou čáru – značka přichycena na takt`,
+        message: `Locator "${l.name}" is off the barline – mark snapped to the bar`,
         beat: l.time,
       });
     if (Math.abs(l.time - s) < EPS) continue;
@@ -142,7 +142,7 @@ export function rehearsalMarks(
       at = meter.barToBeat(bar);
       warnings.push({
         code: 'rehearsal-collision',
-        message: `Lokátor „${l.name}" by padl na takt s jinou značkou – posunut o takt dál`,
+        message: `Locator "${l.name}" would land on a bar with another mark – moved one bar later`,
         beat: l.time,
       });
     }

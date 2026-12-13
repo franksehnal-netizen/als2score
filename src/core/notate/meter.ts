@@ -39,7 +39,7 @@ export class MeterMap {
         if (Math.abs(c.time - start.toNumber()) > EPS)
           this.warnings.push({
             code: 'meter-offbar',
-            message: `Změna taktu ${c.num}/${c.den} mimo taktovou čáru (doba ${+c.time.toFixed(3)}) posunuta na nejbližší čáru`,
+            message: `Time signature change ${c.num}/${c.den} off the barline (beat ${+c.time.toFixed(3)}) moved to the nearest barline`,
             beat: c.time,
           });
         cur = c;

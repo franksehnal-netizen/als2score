@@ -1,16 +1,16 @@
-/** "Porovnat" (spec §9): our MusicXML vs. Míša's corrected export → corrections by category + places. */
+/** "Compare" (spec §9): our MusicXML vs. Míša's corrected export → corrections by category + places. */
 import { useState } from 'preact/hooks';
 import { CATEGORIES, compareScores, type Category, type CompareReport } from '../../core/compare/compare';
 import { readMusicXml, type ReadScore } from '../../core/compare/readMusicXml';
 
-const CAT_CS: Record<Category, string> = {
-  spelling: 'Pravopis',
-  pitch: 'Výška',
-  rhythm: 'Rytmus / délka',
-  voices: 'Hlasy',
-  added: 'Přidané noty',
-  removed: 'Smazané noty',
-  marks: 'Značky',
+const CAT_LABEL: Record<Category, string> = {
+  spelling: 'Spelling',
+  pitch: 'Pitch',
+  rhythm: 'Rhythm / length',
+  voices: 'Voices',
+  added: 'Added notes',
+  removed: 'Deleted notes',
+  marks: 'Marks',
 };
 
 function FileSlot({ label, hint, onLoad }: { label: string; hint: string; onLoad: (name: string, s: ReadScore) => void }) {
@@ -30,7 +30,7 @@ function FileSlot({ label, hint, onLoad }: { label: string; hint: string; onLoad
     <label class="slot">
       <span class="eyebrow">{label}</span>
       <span class={name ? 'fname' : 'fname empty'}>{name || hint}</span>
-      <span class="button">{name ? 'Vyměnit' : 'Vybrat .musicxml'}</span>
+      <span class="button">{name ? 'Replace' : 'Choose .musicxml'}</span>
       <input type="file" accept=".musicxml,.xml" hidden onChange={(e) => pick((e.target as HTMLInputElement).files?.[0])} />
       {err && <span class="error">{err}</span>}
     </label>
@@ -46,53 +46,53 @@ export function ComparePage() {
   return (
     <div class="compare">
       <section class="card">
-        <h2 class="card-title">Porovnat s opravenou verzí</h2>
+        <h2 class="card-title">Compare with the corrected version</h2>
         <p class="lead dim">
-          Náš výstup a Míšova opravená verze (MuseScore → Exportovat → MusicXML). Takty s víc než polovinou změněných výšek se berou jako aranžmá a
-          nepočítají se.
+          Our output and the arranger's corrected version (MuseScore → Export → MusicXML). Bars with more than half of the pitches changed count as
+          arrangement and are left out.
         </p>
         <div class="slots">
-          <FileSlot label="Náš výstup" hint="Soubor z als2score" onLoad={(_, s) => setOurs(s)} />
-          <FileSlot label="Opravená verze" hint="Export z MuseScore" onLoad={(_, s) => setTheirs(s)} />
+          <FileSlot label="Our output" hint="File from als2score" onLoad={(_, s) => setOurs(s)} />
+          <FileSlot label="Corrected version" hint="Export from MuseScore" onLoad={(_, s) => setTheirs(s)} />
         </div>
       </section>
       {rep && (
         <>
           {(rep.unpaired.ours.length > 0 || rep.unpaired.theirs.length > 0) && (
             <p class="msg warn">
-              Nespárované party – naše: {rep.unpaired.ours.join(', ') || '–'}; opravené: {rep.unpaired.theirs.join(', ') || '–'}
+              Unpaired parts – ours: {rep.unpaired.ours.join(', ') || '–'}; corrected: {rep.unpaired.theirs.join(', ') || '–'}
             </p>
           )}
           <div class="compare-grid">
             <section class="card">
               <div class="card-head">
-                <h2 class="card-title">Opravy podle druhu</h2>
+                <h2 class="card-title">Corrections by kind</h2>
               </div>
               <ul class="cats">
                 {CATEGORIES.map((c) => (
                   <li key={c} class={filter === c ? 'sel' : ''} onClick={() => setFilter(filter === c ? null : c)}>
-                    <span>{CAT_CS[c]}</span>
+                    <span>{CAT_LABEL[c]}</span>
                     <span class="num">{rep.perCategory[c]}</span>
                   </li>
                 ))}
                 <li class="static">
-                  <span>Aranžmá (nepočítá se)</span>
-                  <span class="num">{rep.arrangement.length} taktů</span>
+                  <span>Arrangement (not counted)</span>
+                  <span class="num">{rep.arrangement.length} bars</span>
                 </li>
               </ul>
             </section>
             <section class="card">
               <div class="card-head">
-                <h2 class="card-title">Místa{filter ? ` – ${CAT_CS[filter]}` : ''}</h2>
+                <h2 class="card-title">Places{filter ? ` – ${CAT_LABEL[filter]}` : ''}</h2>
                 <span class="dim">{items.length}</span>
               </div>
               <ul class="places">
                 {items.slice(0, 2000).map((i, k) => (
                   <li key={k}>
                     <b>
-                      {i.part} t. {i.measure}
+                      {i.part} bar {i.measure}
                     </b>{' '}
-                    <span class="dim">{CAT_CS[i.category]}</span> {i.detail}
+                    <span class="dim">{CAT_LABEL[i.category]}</span> {i.detail}
                   </li>
                 ))}
               </ul>

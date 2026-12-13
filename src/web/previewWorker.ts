@@ -27,7 +27,7 @@ ctx.onmessage = async (ev: MessageEvent<PreviewRequest>) => {
       ctx.postMessage({ type: 'loaded', id: msg.id, pageCount, svg: p.svg(1) } satisfies PreviewResponse);
     } else {
       const page = msg.type === 'page' ? msg.page : p.pageOfMeasure(msg.measure);
-      if (page === null) throw new Error(`Takt ${msg.type === 'measure' ? msg.measure : ''} v náhledu není.`);
+      if (page === null) throw new Error(`Bar ${msg.type === 'measure' ? msg.measure : ''} is not in the preview.`);
       ctx.postMessage({ type: 'page', id: msg.id, page, svg: p.svg(page) } satisfies PreviewResponse);
     }
   } catch (e) {

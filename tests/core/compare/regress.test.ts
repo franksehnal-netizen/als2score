@@ -52,6 +52,6 @@ describe('diffRuns', () => {
   it('does not count a growing arrangement share or a pair new in this run', () => {
     const d = diffRuns(run({ prolog: { pitch: 4 } }), run({ prolog: { pitch: 4 }, ge: { pitch: 50 } }));
     expect(d.regressed).toBe(false);
-    expect(d.lines.join('\n')).toMatch(/ge: nový pár/);
+    expect(d.lines.join('\n')).toMatch(/ge: new pair/);
   });
 });
