@@ -36,7 +36,8 @@ describe('suggestProfile', () => {
   it('excludes FX, muted, empty and unrecognised tracks with a reason', () => {
     for (const name of ['40 Riser FX', '41 Flute', '42 Oboe', '43 Kontakt']) {
       expect(byName(name).status, name).toBe('X');
-      expect(byName(name).note, name).not.toBe('');
+      expect(byName(name).reason, name).toBeTruthy();
+      expect(byName(name).note, name).toBe('');
       expect(byName(name).targets, name).toEqual([]);
     }
   });

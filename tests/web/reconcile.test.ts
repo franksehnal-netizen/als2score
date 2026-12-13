@@ -42,4 +42,22 @@ describe('reconcile', () => {
     expect(r.added).toEqual(['12']);
     expect(r.missing.map((m) => m.key.name)).toEqual(['Gone Track']);
   });
+
+  it('takes the reason from the suggestion and drops auto reasons older versions saved as the note', () => {
+    const stored = emptyProfile();
+    stored.tracks = [
+      { ...mp('1', 'Dulcimer', []), note: 'nerozpoznaný nástroj' },
+      { ...mp('2', 'Harp', []), note: 'ask Míša' },
+    ];
+    const suggested = emptyProfile();
+    suggested.tracks = [
+      { ...mp('1', 'Dulcimer', []), reason: 'unrecognized instrument' },
+      { ...mp('2', 'Harp', []), reason: 'unrecognized instrument' },
+    ];
+    const r = reconcile(stored, suggested, [tr('1', 'Dulcimer'), tr('2', 'Harp')]);
+    expect(r.profile.tracks.map((m) => [m.note, m.reason])).toEqual([
+      ['', 'unrecognized instrument'],
+      ['ask Míša', 'unrecognized instrument'],
+    ]);
+  });
 });

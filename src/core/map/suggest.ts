@@ -8,6 +8,12 @@ import { emptyProfile, normalizeName, type PartDef, type Profile, type TrackMapp
 const ARTICULATIONS = ['con sord', 'pizz', 'trem', 'stacc', 'spicc', 'sus', 'legato', 'marc'];
 const EXCLUDE = new Set(['fx', 'amb', 'ambient', 'pad', 'riser']);
 
+/** Reasons the suggestion gives for leaving a track out, plus the Czech wording older profiles saved into `note`. */
+export const AUTO_REASONS = ['audio track (no MIDI)', 'muted track', 'track without notes', 'FX / ambient / pad', 'unrecognized instrument'];
+const LEGACY_REASONS = ['zvuková stopa (bez MIDI)', 'ztlumená stopa', 'stopa bez not', 'efekt / ambient / pad', 'nerozpoznaný nástroj'];
+/** true for a `note` that is only an auto reason written by an older version, not the user's own text */
+export const isAutoReasonNote = (note: string) => AUTO_REASONS.includes(note) || LEGACY_REASONS.includes(note);
+
 const tokens = (s: string) => normalizeName(s).split(/[^a-z0-9]+/).filter(Boolean);
 const containsPhrase = (toks: string[], phrase: string[]) =>
   toks.some((_, i) => phrase.every((p, j) => toks[i + j] === p));
@@ -59,11 +65,11 @@ export function suggestProfile(set: LiveSet): Profile {
       note: '',
     };
     const inst = findInstrumentIn([t.name, ...[...t.groupPath].reverse()]);
-    if (t.kind !== 'midi') m.note = 'audio track (no MIDI)';
-    else if (t.muted) m.note = 'muted track';
-    else if (!hasNotes(t)) m.note = 'track without notes';
-    else if ([t.name, ...t.groupPath].some((s) => tokens(s).some((x) => EXCLUDE.has(x)))) m.note = 'FX / ambient / pad';
-    else if (!inst) m.note = 'unrecognized instrument';
+    if (t.kind !== 'midi') m.reason = 'audio track (no MIDI)';
+    else if (t.muted) m.reason = 'muted track';
+    else if (!hasNotes(t)) m.reason = 'track without notes';
+    else if ([t.name, ...t.groupPath].some((s) => tokens(s).some((x) => EXCLUDE.has(x)))) m.reason = 'FX / ambient / pad';
+    else if (!inst) m.reason = 'unrecognized instrument';
     else {
       if (!parts.has(inst.id)) parts.set(inst.id, { id: inst.id, instrumentId: inst.id, name: inst.en, abbr: inst.abbr });
       m.status = 'OK';
