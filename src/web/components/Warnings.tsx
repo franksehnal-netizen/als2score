@@ -13,12 +13,18 @@ const OPEN_MAX = 5;
 export function Warnings({ warnings, onJump }: Props) {
   const groups = groupWarnings(warnings);
   return (
-    <div class="warnings">
-      <h3>Varování ({warnings.length})</h3>
+    <section class="warnings">
+      <div class="card-head">
+        <h2 class="card-title">Varování</h2>
+        <span class="dim">{warnings.length}</span>
+      </div>
+      {!groups.length && <p class="none">Bez varování.</p>}
       {groups.map((g) => (
         <details key={g.code} class={g.info ? 'wgroup info' : 'wgroup'} open={!g.info && g.items.length <= OPEN_MAX}>
           <summary>
-            {g.info ? 'ℹ' : '⚠'} {g.label} <span class="count">{g.items.length}</span>
+            <span class="dot" />
+            <span class="lbl">{g.label}</span>
+            <span class="count">{g.items.length}</span>
           </summary>
           <ul>
             {g.items.map((w, i) => {
@@ -27,7 +33,7 @@ export function Warnings({ warnings, onJump }: Props) {
                 <li
                   key={i}
                   class={w.measure !== undefined ? 'jump' : ''}
-                  title={w.code}
+                  title={w.measure !== undefined ? `${w.code} – klikni pro skok na takt` : w.code}
                   onClick={() => w.measure !== undefined && onJump(w.measure)}
                 >
                   {where && <b>{where}: </b>}
@@ -38,6 +44,6 @@ export function Warnings({ warnings, onJump }: Props) {
           </ul>
         </details>
       ))}
-    </div>
+    </section>
   );
 }

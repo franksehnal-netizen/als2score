@@ -55,17 +55,15 @@ export function Preview({ musicxml, jump }: Props) {
   return (
     <div class="preview">
       <div class="pager">
-        <button onClick={() => go(page - 1)} disabled={page <= 1}>
-          ◀
+        <button onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Předchozí strana">
+          ‹
         </button>
-        <span class="pageno">
-          {pageCount ? `${page} / ${pageCount}` : '–'}
-        </span>
-        <button onClick={() => go(page + 1)} disabled={page >= pageCount}>
-          ▶
+        <span class="pageno">{pageCount ? `${page} / ${pageCount}` : '–'}</span>
+        <button onClick={() => go(page + 1)} disabled={page >= pageCount} aria-label="Další strana">
+          ›
         </button>
         {busy && <span class="busy">kreslím náhled…</span>}
-        {error && <span class="error">⚠ {error}</span>}
+        {error && <span class="error">{error}</span>}
       </div>
       <div class="page" dangerouslySetInnerHTML={{ __html: svg }} />
     </div>

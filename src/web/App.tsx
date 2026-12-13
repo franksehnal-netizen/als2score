@@ -2,11 +2,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { parseProfile, serializeProfile, type Profile, type TrackMapping } from '../core/map/profile';
 import type { Warning } from '../core/model';
+import aeLogo from './assets/ae-logo.png';
 import { download } from './download';
 import { ComparePage } from './components/ComparePage';
 import { FeedbackButton } from './components/FeedbackButton';
 import { Preview } from './components/Preview';
-import { SettingsPanel } from './components/SettingsPanel';
+import { notationSummary, SettingsPanel, titleSummary } from './components/SettingsPanel';
 import { Warnings } from './components/Warnings';
 import { TrackTable } from './components/TrackTable';
 import { reconcile, type LiveSetSummary } from './reconcile';
@@ -35,6 +36,8 @@ export function App() {
   const [info, setInfo] = useState<string | null>(null);
   const suggestedRef = useRef<Profile | null>(null);
   const [view, setView] = useState<'score' | 'compare'>('score');
+  const [dragOver, setDragOver] = useState(false);
+  const [tracksOpen, setTracksOpen] = useState(false);
 
   const send = (m: WorkerRequest, transfer: Transferable[] = []) => worker.current?.postMessage(m, transfer);
 
@@ -56,10 +59,12 @@ export function App() {
           setProfile(rec.profile);
           setAdded(new Set(rec.added));
           setMissing(rec.missing);
+          setTracksOpen(rec.added.length > 0 || rec.missing.length > 0); // a known set opens folded unless it changed
         } else {
           setProfile(suggested);
           setAdded(new Set());
           setMissing([]);
+          setTracksOpen(true); // first time: check the suggested mapping
         }
         setSet(r.set);
         setBusy(null);
@@ -120,68 +125,186 @@ export function App() {
     );
   };
 
+  const pickFile = (e: Event) => open((e.target as HTMLInputElement).files?.[0]);
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    const f = e.dataTransfer?.files?.[0];
+    if (!f) return;
+    if (!/\.als$/i.test(f.name)) return setError(`${f.name} není Live Set (.als).`);
+    setView('score');
+    open(f);
+  };
+  const showDownload = view === 'score' && !!result;
+
   return (
-    <div class="app">
+    <div
+      class={showDownload ? 'app has-dl' : 'app'}
+      onDragOver={(e) => {
+        e.preventDefault();
+        if (!dragOver) setDragOver(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.relatedTarget) setDragOver(false);
+      }}
+      onDrop={onDrop}
+    >
       <header>
-        <h1>als2score</h1>
-        <label class="button">
-          Otevřít .als
-          <input type="file" accept=".als" hidden onChange={(e) => open((e.target as HTMLInputElement).files?.[0])} />
-        </label>
-        {set && (
-          <>
-            <button onClick={exportProfile}>Profil ⤓</button>
-            <label class="button light">
-              Profil ⤒
-              <input type="file" accept=".json" hidden onChange={(e) => importProfile((e.target as HTMLInputElement).files?.[0])} />
+        <h1 class="wordmark">als2score</h1>
+        <nav class="tabs">
+          <button class={view === 'score' ? 'tab on' : 'tab'} onClick={() => setView('score')}>
+            Převod
+          </button>
+          <button class={view === 'compare' ? 'tab on' : 'tab'} onClick={() => setView('compare')}>
+            Porovnat
+          </button>
+        </nav>
+        <div class="h-right">
+          {busy && view === 'score' && <span class="busy">{busy}</span>}
+          <label class="button">
+            Otevřít .als
+            <input type="file" accept=".als" hidden onChange={pickFile} />
+          </label>
+          {showDownload && (
+            <span class="dl-bar">
+              <button
+                class="primary"
+                title={result.fileName}
+                onClick={() => download(result.fileName, result.musicxml, 'application/vnd.recordare.musicxml+xml')}
+              >
+                Stáhnout MusicXML
+              </button>
+            </span>
+          )}
+        </div>
+      </header>
+      <main hidden={view !== 'score'}>
+        {error && <p class="msg error">{error}</p>}
+        {!set && !busy && (
+          <section class={dragOver ? 'card drop over' : 'card drop'}>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18V5l12-2v13" />
+              <circle cx="6" cy="18" r="3" />
+              <circle cx="18" cy="16" r="3" />
+            </svg>
+            <h2>Přetáhni sem Live Set</h2>
+            <p>Z Ableton Live setu (.als) vznikne partitura v MusicXML – otevřeš ji v MuseScore, Sibeliu nebo Doricu.</p>
+            <span class="or">nebo</span>
+            <label class="button md">
+              Vybrat soubor .als
+              <input type="file" accept=".als" hidden onChange={pickFile} />
             </label>
-            <span class="setname">{set.name}</span>
+            <div class="steps">
+              <span><b>1</b> stopy → party</span>
+              <span><b>2</b> nastavení</span>
+              <span><b>3</b> náhled a varování</span>
+              <span><b>4</b> stažení</span>
+            </div>
+            <p class="fine">Vše běží v prohlížeči, soubor nikam neodchází.</p>
+          </section>
+        )}
+        {set && profile && (
+          <>
+            <section class="card panel">
+              <div class="setcard">
+                <div class="title">
+                  <p class="eyebrow">Live set</p>
+                  <h2 class="setname">{set.name}</h2>
+                </div>
+                <div class="actions">
+                  <button class="link" onClick={exportProfile} title="Uloží mapování stop a nastavení do .json">
+                    Uložit profil
+                  </button>
+                  <label class="button link" title="Načte mapování stop a nastavení z .json">
+                    Načíst profil
+                    <input type="file" accept=".json" hidden onChange={(e) => importProfile((e.target as HTMLInputElement).files?.[0])} />
+                  </label>
+                  <FeedbackButton setName={set.name} profile={profile} warnings={result?.warnings ?? []} />
+                </div>
+              </div>
+              {info && <p class="msg info">{info}</p>}
+              <details class="row" open={tracksOpen} onToggle={(e) => setTracksOpen((e.target as HTMLDetailsElement).open)}>
+                <summary>
+                  <span class="row-label">Stopy</span>
+                  <span class="row-value">{trackSummary(set, profile)}</span>
+                </summary>
+                <div class="row-body">
+                  {missing.length > 0 && (
+                    <p class="msg warn">Stopy z uloženého profilu, které v setu chybí: {missing.map((m) => m.key.name).join(', ')}</p>
+                  )}
+                  <div class="table-wrap">
+                    <TrackTable tracks={set.tracks} profile={profile} added={added} onChange={setProfile} />
+                  </div>
+                </div>
+              </details>
+              <details class="row">
+                <summary>
+                  <span class="row-label">Nastavení</span>
+                  <span class="row-value">{notationSummary(profile.settings)}</span>
+                </summary>
+                <div class="row-body">
+                  <SettingsPanel part="notation" settings={profile.settings} locators={set.locators} onChange={(s) => setProfile({ ...profile, settings: s })} />
+                </div>
+              </details>
+              <details class="row">
+                <summary>
+                  <span class="row-label">Titulní strana</span>
+                  <span class="row-value">
+                    {titleSummary(profile.settings).missing && <span class="dot" />}
+                    {titleSummary(profile.settings).text}
+                  </span>
+                </summary>
+                <div class="row-body">
+                  <SettingsPanel part="title" settings={profile.settings} locators={set.locators} onChange={(s) => setProfile({ ...profile, settings: s })} />
+                </div>
+              </details>
+            </section>
+            <section class="card result">
+              <div class="preview-col">
+                <div class="card-head">
+                  <h2 class="card-title">Náhled</h2>
+                  {result && <span class="dim">{result.fileName}</span>}
+                </div>
+                <Preview musicxml={result?.musicxml ?? null} jump={jump} />
+              </div>
+              <Warnings warnings={result?.warnings ?? []} onJump={(measure) => setJump({ measure, seq: Date.now() })} />
+            </section>
           </>
         )}
-        {set && profile && <FeedbackButton setName={set.name} profile={profile} warnings={result?.warnings ?? []} />}
-        {busy && <span class="busy">{busy}</span>}
-        <button class="viewtoggle" onClick={() => setView(view === 'score' ? 'compare' : 'score')}>
-          {view === 'score' ? 'Porovnat' : '← Převod'}
-        </button>
-      </header>
-      <div hidden={view !== 'score'}>
-      {error && <p class="error">⚠ {error}</p>}
-      {info && <p class="info">{info}</p>}
-      {!set && !busy && <p class="hint">Otevři Live Set (.als). Vše se zpracuje v prohlížeči, soubor nikam neodchází.</p>}
-      {set && profile && (
-        <>
-          <section>
-            <h2>1 Stopy</h2>
-            {missing.length > 0 && (
-              <p class="warn">Stopy z uloženého profilu, které v setu chybí: {missing.map((m) => m.key.name).join(', ')}</p>
-            )}
-            <TrackTable tracks={set.tracks} profile={profile} added={added} onChange={setProfile} />
-          </section>
-          <section>
-            <h2>2 Nastavení</h2>
-            <SettingsPanel settings={profile.settings} locators={set.locators} onChange={(s) => setProfile({ ...profile, settings: s })} />
-          </section>
-          <section>
-            <h2>3 Náhled</h2>
-            <div class="result">
-              <Preview musicxml={result?.musicxml ?? null} jump={jump} />
-              <Warnings warnings={result?.warnings ?? []} onJump={(measure) => setJump({ measure, seq: Date.now() })} />
-            </div>
-          </section>
-          <section>
-            <h2>4 Stažení</h2>
-            {result ? (
-              <button class="primary" onClick={() => download(result.fileName, result.musicxml, 'application/vnd.recordare.musicxml+xml')}>
-                Stáhnout {result.fileName}
-              </button>
-            ) : (
-              <p class="dim">…</p>
-            )}
-          </section>
-        </>
+      </main>
+      {view === 'compare' && (
+        <main>
+          <ComparePage />
+        </main>
       )}
-      </div>
-      {view === 'compare' && <ComparePage />}
+      <footer class="site-footer">
+        <div class="footer-main">
+          <div class="footer-brand">
+            <img class="footer-logo" src={aeLogo} alt="Acoustic Empire" />
+            <p class="footer-claim">At Acoustic Empire we are passionate about high-quality acoustic solutions that make your music shine.</p>
+          </div>
+          <div class="footer-col">
+            <h2 class="footer-h">als2score</h2>
+            <p>Převod Ableton Live setu do partitury v MusicXML. Vše běží v prohlížeči, soubor nikam neodchází.</p>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <div class="footer-bottom-group">
+            <span>© 2026 Acoustic Empire s.r.o.</span>
+          </div>
+          <div class="footer-bottom-group footer-bottom-end">
+            <span class="footer-version">v{__APP_VERSION__}</span>
+            <span>Made in Czech Republic</span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
+}
+
+/** "24 stop · 18 do partitury · 9 partů" – what the folded track card holds. */
+function trackSummary(set: LiveSetSummary, profile: Profile): string {
+  const used = profile.tracks.filter((m) => m.status === 'OK' && m.targets.length).length;
+  const parts = profile.parts.length;
+  return `${set.tracks.length} stop · ${used} do partitury · ${parts} ${parts === 1 ? 'part' : parts < 5 ? 'party' : 'partů'}`;
 }
