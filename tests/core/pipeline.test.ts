@@ -198,6 +198,16 @@ describe('extendShortNotes', () => {
   });
 });
 
+describe('runPipeline beat-end fill', () => {
+  it('an eighth followed by an eighth rest is written as a quarter', () => {
+    const set = parseAls(makeAls({ version: 12, tempo: 120, tracks: [{ id: 1, kind: 'midi', name: 'Violins', clips: clip([n(67, 1, 0.5), n(69, 2, 1)]) }] }));
+    const profile = suggestProfile(set);
+    profile.tracks.forEach((t) => (t.status = 'OK'));
+    const evs = runPipeline(set, profile).score.parts[0].measures[0].voices[0].map((e) => `${e.kind === 'rest' ? 'r' : 'n'}:${e.duration.toString()}`);
+    expect(evs).toEqual(['r:1', 'n:1', 'n:1', 'r:1']);
+  });
+});
+
 describe('runPipeline percussion durations', () => {
   it('a single-line hit keeps its one-beat cap (no legato tie into a sixteenth)', () => {
     const set = parseAls(makeAls({ version: 12, tempo: 120, tracks: [{ id: 1, kind: 'midi', name: '40 Tam-tam', clips: clip([n(52, 0, 0.125), n(52, 1.25, 0.125)]) }] }));

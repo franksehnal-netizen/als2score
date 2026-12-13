@@ -16,7 +16,7 @@ import { applyOctaveShift, checkRange, removeKeyswitches } from './prepare/filte
 import { quantize, type QNote } from './quantize/quantize';
 import { Rational } from './time/rational';
 import { distribute, mergeTracksIntoPart, type TrackStream } from './voice/distribute';
-import { legatoFill, legatoTrim } from './voice/legato';
+import { beatEndFill, legatoFill, legatoTrim } from './voice/legato';
 import { splitHands } from './voice/pianoSplit';
 import type { VoiceMode } from './voice/voices';
 import { writeMusicXml } from './write/musicxml';
@@ -30,7 +30,9 @@ const RANGE_SLACK = 1 / 16;
 const LEGATO_MAX_OVERLAP = Rational.of(1, 2);
 /** gaps up to a 1/16 before the next onset are written legato (instrument sustainGap overrides) */
 const LEGATO_FILL_GAP = 1 / 4;
-const SHORT_ARTICULATIONS = new Set(['pizz', 'stacc', 'spicc']);
+/** a rest of at most half a beat before the next beat is absorbed by the note (beatEndFill) */
+const BEAT_END_GAP = Rational.of(1, 2);
+const SHORT_ARTICULATIONS =new Set(['pizz', 'stacc', 'spicc']);
 const SHORT_CAP = Rational.of(1);
 
 /** Short (pizz/stacc) notes are lengthened to the next onset, at most `cap`, so they don't read as rest clutter. */
@@ -147,6 +149,8 @@ function buildPart(
   const fillGap = rat(inst.sustainGap ?? LEGATO_FILL_GAP);
   // legato twice: on the staff (shapes chords/voices) and per voice (a held note over another voice's onset)
   const fill = (ns: QNote[]) => legatoFill(ns, fillGap);
+  // pitched staves also hold a note to the beat end over a short rest (percussion sets its own hit lengths)
+  const fillPitched = (ns: QNote[]) => beatEndFill(fill(ns), meter, BEAT_END_GAP);
   const vf = { fillGap };
   const base: Omit<PartScore, 'measures'> = {
     id: xmlId,
@@ -192,12 +196,12 @@ function buildPart(
     const lhFixed = written.filter((n) => hand.get(n.trackId) === 'lh');
     const rest = written.filter((n) => hand.get(n.trackId) !== 'rh' && hand.get(n.trackId) !== 'lh');
     const sp = splitHands(rest, profile.settings.pianoSplit - shift);
-    const rh = notateStaff(fill([...rhFixed, ...sp.rh]), meter, wKey, { voiceMode, staff: 1, ...vf });
-    const lh = notateStaff(fill([...lhFixed, ...sp.lh]), meter, wKey, { voiceMode, staff: 2, firstVoice: 5, ...vf });
+    const rh = notateStaff(fillPitched([...rhFixed, ...sp.rh]), meter, wKey, { voiceMode, staff: 1, ...vf });
+    const lh = notateStaff(fillPitched([...lhFixed, ...sp.lh]), meter, wKey, { voiceMode, staff: 2, firstVoice: 5, ...vf });
     warnings.push(...rh.warnings, ...lh.warnings);
     staves = [rh.voicesByMeasure, lh.voicesByMeasure];
   } else {
-    const st = notateStaff(fill(written), meter, wKey, { voiceMode, ...vf });
+    const st = notateStaff(fillPitched(written), meter, wKey, { voiceMode, ...vf });
     warnings.push(...st.warnings);
     staves = [st.voicesByMeasure];
   }
