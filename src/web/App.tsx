@@ -161,10 +161,12 @@ export function App() {
         </nav>
         <div class="h-right">
           {busy && view === 'score' && <span class="busy">{busy}</span>}
-          <label class="button">
-            Open .als
-            <input type="file" accept=".als" hidden onChange={pickFile} />
-          </label>
+          {set && view === 'score' && (
+            <label class="button">
+              Open .als
+              <input type="file" accept=".als" hidden onChange={pickFile} />
+            </label>
+          )}
           {showDownload && (
             <span class="dl-bar">
               <button
