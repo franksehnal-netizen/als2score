@@ -30,7 +30,7 @@ const PIPELINE_SETS: [string, (p: Profile) => void][] = [
       p.settings.quantize.swing = true;
       p.parts.push({ id: 'piano', instrumentId: 'piano', name: 'Piano', abbr: 'Pno.' });
       for (const t of p.tracks)
-        if (t.note === 'nerozpoznaný nástroj') Object.assign(t, { status: 'OK', targets: ['piano'], note: '' });
+        if (t.reason === 'unrecognized instrument') Object.assign(t, { status: 'OK', targets: ['piano'], reason: undefined });
     },
   ],
 ];

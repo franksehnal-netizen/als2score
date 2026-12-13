@@ -10,7 +10,12 @@ interface Props {
   onChange: (p: Profile) => void;
 }
 
-const STATUSES: Status[] = ['OK', 'SAMPLE', 'X'];
+/** Status values stay Míša's OK / SAMPLE / X (spec §3.1.1); the labels say what they do. */
+const STATUSES: { v: Status; label: string }[] = [
+  { v: 'OK', label: 'In score' },
+  { v: 'SAMPLE', label: 'Sample only' },
+  { v: 'X', label: 'Excluded' },
+];
 const DISTRIBUTES: { v: Distribute; label: string }[] = [
   { v: 'split', label: 'split' },
   { v: 'double', label: 'double' },
@@ -81,7 +86,7 @@ export function TrackTable({ tracks, profile, added, onChange }: Props) {
       <thead>
         <tr>
           <th>Track</th>
-          <th>Status</th>
+          <th title="In score = written out · Sample only = stays in the recording, not in the score · Excluded = left out">Status</th>
           <th>Parts</th>
           <th>Distribute</th>
           <th>Note</th>
@@ -102,32 +107,39 @@ export function TrackTable({ tracks, profile, added, onChange }: Props) {
                   {t.muted && <span class="tag">mute</span>}
                   {added.has(t.id) && <span class="tag new">new</span>}
                   <span class="dim"> {t.noteCount} notes</span>
+                  {m.status !== 'OK' && m.reason && <span class="reason">{m.reason}</span>}
                 </td>
-                <td>
-                  <select value={m.status} onChange={(e) => update({ ...m, status: (e.target as HTMLSelectElement).value as Status })}>
+                <td class="c-status">
+                  <select value={m.status} aria-label="Status" onChange={(e) => update({ ...m, status: (e.target as HTMLSelectElement).value as Status })}>
                     {STATUSES.map((s) => (
-                      <option key={s}>{s}</option>
-                    ))}
-                  </select>
-                </td>
-                <td>
-                  <PartPicker m={m} profile={profile} update={update} />
-                </td>
-                <td>
-                  <select
-                    disabled={m.targets.length < 2}
-                    value={m.distribute}
-                    onChange={(e) => update({ ...m, distribute: (e.target as HTMLSelectElement).value as Distribute })}
-                  >
-                    {DISTRIBUTES.map((d) => (
-                      <option key={d.v} value={d.v}>
-                        {d.label}
+                      <option key={s.v} value={s.v}>
+                        {s.label}
                       </option>
                     ))}
                   </select>
                 </td>
-                <td>
-                  <input class="note" value={m.note} onChange={(e) => update({ ...m, note: (e.target as HTMLInputElement).value })} />
+                <td class="c-parts">
+                  <PartPicker m={m} profile={profile} update={update} />
+                </td>
+                <td class={m.targets.length < 2 ? 'c-dist none' : 'c-dist'}>
+                  {m.targets.length < 2 ? (
+                    <span class="dim">–</span>
+                  ) : (
+                    <select
+                      aria-label="Distribute"
+                      value={m.distribute}
+                      onChange={(e) => update({ ...m, distribute: (e.target as HTMLSelectElement).value as Distribute })}
+                    >
+                      {DISTRIBUTES.map((d) => (
+                        <option key={d.v} value={d.v}>
+                          {d.label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </td>
+                <td class="c-note">
+                  <input class="note" placeholder="Note" aria-label="Note" value={m.note} onChange={(e) => update({ ...m, note: (e.target as HTMLInputElement).value })} />
                 </td>
               </tr>
             );

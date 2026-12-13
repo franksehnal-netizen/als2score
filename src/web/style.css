@@ -172,6 +172,7 @@ table.tracks { border-collapse: collapse; width: 100%; min-width: 640px; }
 .picker-body label:hover { background: var(--bg); }
 .picker-body select { margin-top: 6px; }
 .tracks input.note { width: 100%; }
+.tracks .reason { display: block; margin-top: 2px; font-size: var(--fs-sm); color: var(--t3); font-style: italic; }
 
 /* ── settings ─────────────────────────────────────────────── */
 .settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--space-4); align-items: end; }
@@ -272,6 +273,15 @@ ul.places li { padding: 6px 0; border-top: 1px solid var(--border); }
   .field.wide, .field.rhythm { grid-column: 1 / -1; }
   .slots { grid-template-columns: 1fr; }
   .footer-bottom-end { margin-left: 0; }
+  /* track table → one small card per track, no sideways scrolling */
+  table.tracks, .tracks tbody, .tracks tr.group, .tracks tr.group td { display: block; min-width: 0; }
+  .tracks thead { display: none; }
+  .tracks tbody tr:not(.group) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 8px; padding: 10px 0; border-top: 1px solid var(--border); }
+  .tracks tbody tr:not(.group) td { padding: 0; border: 0; }
+  .tracks td.tname, .tracks td.c-note, .tracks td.c-dist { grid-column: 1 / -1; }
+  .tracks td.c-dist.none { display: none; }
+  .tracks td select, .tracks .picker summary { width: 100%; max-width: none; }
+  .tracks .c-parts .picker-body { left: auto; right: 0; }
   /* download stays reachable with the thumb: bottom bar on phones */
   .dl-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); box-shadow: inset 0 1px 0 var(--border); }
   .dl-bar button { width: 100%; }

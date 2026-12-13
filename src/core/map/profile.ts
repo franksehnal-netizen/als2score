@@ -23,7 +23,10 @@ export interface TrackMapping {
   octaveShift: number;
   keyswitchBelow: number | null;
   voiceMode: VoiceMode;
+  /** the user's own note */
   note: string;
+  /** why the suggestion left the track out (audio, muted, unrecognized…); reconcile refreshes it from the current suggestion */
+  reason?: string;
 }
 
 export interface PartDef {
@@ -157,6 +160,7 @@ function toTrackMapping(x: unknown): TrackMapping | null {
     keyswitchBelow: isInt(x.keyswitchBelow, 0, 127) ? x.keyswitchBelow : null,
     voiceMode: oneOf(x.voiceMode, ['chord', 'voices', 'a2'] as const) ? x.voiceMode : 'chord',
     note: isStr(x.note) ? x.note : '',
+    ...(isStr(x.reason) && x.reason ? { reason: x.reason } : {}),
   };
 }
 

@@ -1,5 +1,6 @@
 /** Fits a stored/imported profile onto the tracks of the currently open set (spec §6.2). */
 import { matchTracks } from '../core/map/matchTracks';
+import { isAutoReasonNote } from '../core/map/suggest';
 import type { Profile, TrackMapping } from '../core/map/profile';
 import type { LiveSet, Locator, Track } from '../core/model';
 
@@ -53,11 +54,12 @@ export function reconcile(
   for (const t of tracks) {
     const key = { liveId: t.id, name: t.name, groupPath: [...t.groupPath] };
     const m = byTrack.get(t.id);
+    const s = suggestedBy.get(t.id);
     if (m) {
-      out.push({ ...m, key });
+      // the reason is always the current suggestion's; a reason an older version left in `note` goes
+      out.push({ ...m, key, note: isAutoReasonNote(m.note) ? '' : m.note, reason: s?.reason });
       continue;
     }
-    const s = suggestedBy.get(t.id);
     if (!s) continue;
     added.push(t.id);
     out.push({ ...s, key });
