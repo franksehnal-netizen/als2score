@@ -30,15 +30,26 @@ export interface Piece {
   tuplet: boolean;
 }
 
-/** Split [s, e) (measure-relative) into written pieces following the meter. */
-export function metricPieces(s: Rational, e: Rational, m: MeasureSpan, triplets: Set<number> = new Set()): Piece[] {
+/**
+ * Split [s, e) (measure-relative) into written pieces following the meter.
+ * `note`: a sounding note (not a rest) may use the standard 4/4 syncopations Míša writes whole:
+ * a (dotted) half on beat 2 across the half-bar, and a quarter on an offbeat eighth.
+ */
+export function metricPieces(s: Rational, e: Rational, m: MeasureSpan, triplets: Set<number> = new Set(), note = false): Piece[] {
   const beat = beatLength(m.num, m.den);
-  const half = m.num === 4 && m.den === 4 ? Rational.of(2) : null;
+  const four = m.num === 4 && m.den === 4;
+  const half = four ? Rational.of(2) : null;
   const out: Piece[] = [];
   let pos = s;
   while (pos.lt(e)) {
     const beatIdx = pos.div(beat).floor();
     const nextBeat = Rational.of(beatIdx + 1).mul(beat);
+    const offbeat8 = pos.sub(Rational.of(beatIdx).mul(beat)).eq(beat.div(Rational.of(2)));
+    if (note && four && offbeat8 && pos.eq(s) && e.sub(pos).eq(beat) && !triplets.has(beatIdx) && !triplets.has(beatIdx + 1)) {
+      out.push({ d: beat, tuplet: false });
+      pos = e;
+      continue;
+    }
     if (triplets.has(beatIdx)) {
       const to = Rational.min(e, nextBeat);
       const written = to.sub(pos).mul(TRIPLET_SCALE);
@@ -54,7 +65,8 @@ export function metricPieces(s: Rational, e: Rational, m: MeasureSpan, triplets:
       for (let c = pos.add(beat); c.le(e); c = c.add(beat)) {
         if (triplets.has(c.sub(beat).div(beat).floor())) break;
         const d = c.sub(pos);
-        const crossesHalf = half && !pos.eq(R0) && pos.lt(half) && c.gt(half);
+        const syncHalf = note && pos.eq(beat) && pos.eq(s);
+        const crossesHalf = half && !pos.eq(R0) && pos.lt(half) && c.gt(half) && !syncHalf;
         if (noteTypeOf(d) && !crossesHalf) best = d;
       }
       if (best) {
@@ -84,7 +96,7 @@ export function fillVoice(notes: VoiceNote[], m: MeasureSpan, o: FillOptions = {
   );
   const events: Event[] = [];
   const emit = (kind: 'note' | 'rest', s: Rational, e: Rational, n?: VoiceNote) => {
-    const pieces = metricPieces(s, e, m, triplets);
+    const pieces = metricPieces(s, e, m, triplets, kind === 'note');
     pieces.forEach((p, k) => {
       const written = p.tuplet ? p.d.mul(TRIPLET_SCALE) : p.d;
       const t = noteTypeOf(written);

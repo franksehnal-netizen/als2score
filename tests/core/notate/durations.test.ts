@@ -24,8 +24,26 @@ describe('fillVoice – 4/4', () => {
   it('writes a dotted half from beat 1', () => {
     expect(show(fillVoice([note(r(0), r(3))], span(4, 4)))).toEqual(['n:half.', 'r:quarter']);
   });
-  it('does not cross the half-bar from beat 2', () => {
-    expect(show(fillVoice([note(r(1), r(3))], span(4, 4)))).toEqual(['r:quarter', 'n:quarter>', 'n:quarter<', 'r:quarter']);
+  it('writes a syncopated half on beat 2 (4-2-4, Míša 60:1)', () => {
+    expect(show(fillVoice([note(r(1), r(3))], span(4, 4)))).toEqual(['r:quarter', 'n:half', 'r:quarter']);
+  });
+  it('writes a dotted half from beat 2 to the bar end', () => {
+    expect(show(fillVoice([note(r(1), r(4))], span(4, 4)))).toEqual(['r:quarter', 'n:half.']);
+  });
+  it('still splits a rest on beat 2 at the half-bar', () => {
+    expect(show(fillVoice([note(r(0), r(1))], span(4, 4)))).toEqual(['n:quarter', 'r:quarter', 'r:half']);
+  });
+  it('does not cross the half-bar from beat 3.5 onwards (beat 4 note stays)', () => {
+    expect(show(fillVoice([note(r(3), r(4))], span(4, 4)))).toEqual(['r:half.', 'n:quarter']);
+  });
+  it('writes a quarter on an offbeat eighth whole (8-4-8, Míša 57:0)', () => {
+    expect(show(fillVoice([note(r(5, 2), r(7, 2))], span(4, 4)))).toEqual(['r:half', 'r:eighth', 'n:quarter', 'r:eighth']);
+  });
+  it('writes an offbeat quarter across the half-bar whole', () => {
+    expect(show(fillVoice([note(r(3, 2), r(5, 2))], span(4, 4)))).toEqual(['r:quarter', 'r:eighth', 'n:quarter', 'r:eighth', 'r:quarter']);
+  });
+  it('keeps a dotted quarter on an offbeat eighth tied (Míša mostly tied)', () => {
+    expect(show(fillVoice([note(r(5, 2), r(4))], span(4, 4)))).toEqual(['r:half', 'r:eighth', 'n:eighth>', 'n:quarter<']);
   });
   it('splits an offbeat note at the next beat', () => {
     expect(show(fillVoice([note(r(1, 2), r(2))], span(4, 4)))).toEqual(['r:eighth', 'n:eighth>', 'n:quarter<', 'r:half']);
