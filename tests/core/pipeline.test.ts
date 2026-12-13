@@ -220,3 +220,20 @@ describe('runPipeline percussion durations', () => {
     expect(evs.slice(0, 2)).toEqual(['n:1', 'r:1/4']);
   });
 });
+
+describe('runPipeline warning locations', () => {
+  const { set, profile } = fixture();
+  const r = runPipeline(set, profile);
+
+  it('names the track, not its Live id, in note-level warnings', () => {
+    expect(r.warnings.find((w) => w.code === 'keyswitch')?.track).toBe('11 Brass Stacatto');
+    const ids = new Set(set.tracks.map((t) => t.id));
+    expect(r.warnings.filter((w) => w.track !== undefined && ids.has(w.track) && !set.tracks.some((t) => t.name === w.track))).toEqual([]);
+  });
+
+  it('warns when the title is empty (score and file would be called "Score")', () => {
+    expect(r.warnings.some((w) => w.code === 'title-missing')).toBe(false);
+    const p2 = { ...profile, settings: { ...profile.settings, title: '' } };
+    expect(runPipeline(set, p2).warnings.some((w) => w.code === 'title-missing')).toBe(true);
+  });
+});

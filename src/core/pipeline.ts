@@ -281,7 +281,8 @@ export function runPipeline(
     const id = xmlIds.get(p.id)!;
     try {
       const r = buildPart(inputs.get(p.id)!, id, inst, profile, meter, key);
-      warnings.push(...r.warnings);
+      const partName = partNames(p, settings.language).name;
+      warnings.push(...r.warnings.map((w) => ({ ...w, part: w.part ?? partName })));
       return r.part;
     } catch (e) {
       const names = partNames(p, settings.language);
@@ -304,9 +305,15 @@ export function runPipeline(
     parts,
     groups: buildPartGroups(profile.parts).map((g) => ({ ...g, partIds: g.partIds.map((id) => xmlIds.get(id)!) })),
   };
+  if (!settings.title.trim())
+    warnings.push({ code: 'title-missing', message: 'Titul není vyplněný – partitura i soubor se jmenují „Score“. Vyplň ho v Nastavení.' });
   warnings.push(...validateScore(score));
-  for (const w of warnings)
+  // note-level warnings carry the Live track id; the user needs the track name
+  const trackName = new Map(set.tracks.map((t) => [t.id, t.name]));
+  for (const w of warnings) {
+    if (w.track !== undefined && trackName.has(w.track)) w.track = trackName.get(w.track);
     if (w.measure === undefined && w.beat !== undefined && w.beat >= startBeat.toNumber() && w.beat < endBeat.toNumber())
       w.measure = meter.measureAt(rat(w.beat));
+  }
   return { score, musicxml: writeMusicXml(score), fileName: outputFileName(score.title, settings.version), warnings };
 }
