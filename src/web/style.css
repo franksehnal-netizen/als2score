@@ -1,5 +1,5 @@
 /* als2score – visual language of the Feel Fader web app (feel-fader-app/WEBAPP.md §0):
-   AE neutrals, Mulish, flat pills on --bg-input, white cards, red only for the main CTA.
+   AE neutrals, Mulish, flat pills on --bg-input, white cards, black (--t1) main CTA.
    Light theme only. Colours, radii, sizes and motion go through the tokens below. */
 @font-face { font-family: 'Mulish'; font-style: normal; font-weight: 300 700; font-display: swap; src: url(./assets/mulish.woff2) format('woff2'); }
 
@@ -7,7 +7,6 @@
   --bg: #f2f2f2; --bg-card: #ffffff; --bg-input: #e9e9e9;
   --border: rgba(0, 0, 0, .08); --border-s: rgba(0, 0, 0, .16);
   --t1: #0d0d0d; --t2: #444444; --t3: #666666;
-  --red: #e45745; --red2: #d44736;
   --danger: #9b1c1c; --danger-bg: rgba(155, 28, 28, .08);
   --amber: #e6a23c; --amber-bg: color-mix(in srgb, var(--amber) 14%, transparent);
   --green: #2e9e5b; --green-text: #1c7340; --green-bg: rgba(46, 158, 91, .10);
@@ -52,9 +51,9 @@ button:hover, .button:hover { filter: brightness(.96); transition: filter var(--
 button:active, .button:active { transform: scale(.96); }
 button:disabled { opacity: 1; color: color-mix(in srgb, var(--t1) 35%, transparent); cursor: default; filter: none; transform: none; }
 .button:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-/* the one red CTA: Stáhnout (and Uložit in the note popover) */
-button.primary { background: var(--red); color: #fff; }
-button.primary:hover { background: var(--red2); filter: none; }
+/* the one primary CTA: Download (and Save note in the note popover) */
+button.primary { background: var(--t1); color: #fff; }
+button.primary:hover { background: color-mix(in srgb, var(--t1) 85%, #fff); filter: none; }
 button.primary:disabled { background: var(--bg-input); }
 button.md, .button.md { height: var(--ctl-md); padding: 0 20px; font-size: var(--fs-lg); }
 /* text action: --t1 with underline (FF "Browse…") */

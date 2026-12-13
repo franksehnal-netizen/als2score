@@ -59,11 +59,11 @@ export function suggestProfile(set: LiveSet): Profile {
       note: '',
     };
     const inst = findInstrumentIn([t.name, ...[...t.groupPath].reverse()]);
-    if (t.kind !== 'midi') m.note = 'zvuková stopa (bez MIDI)';
-    else if (t.muted) m.note = 'ztlumená stopa';
-    else if (!hasNotes(t)) m.note = 'stopa bez not';
-    else if ([t.name, ...t.groupPath].some((s) => tokens(s).some((x) => EXCLUDE.has(x)))) m.note = 'efekt / ambient / pad';
-    else if (!inst) m.note = 'nerozpoznaný nástroj';
+    if (t.kind !== 'midi') m.note = 'audio track (no MIDI)';
+    else if (t.muted) m.note = 'muted track';
+    else if (!hasNotes(t)) m.note = 'track without notes';
+    else if ([t.name, ...t.groupPath].some((s) => tokens(s).some((x) => EXCLUDE.has(x)))) m.note = 'FX / ambient / pad';
+    else if (!inst) m.note = 'unrecognized instrument';
     else {
       if (!parts.has(inst.id)) parts.set(inst.id, { id: inst.id, instrumentId: inst.id, name: inst.en, abbr: inst.abbr });
       m.status = 'OK';

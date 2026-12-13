@@ -17,12 +17,12 @@ export function keyOf(tonicPc: number, mode: 'major' | 'minor'): Key {
   return { fifths: mode === 'major' ? MAJOR_FIFTHS[pc] : MAJOR_FIFTHS[(pc + 3) % 12], mode };
 }
 
-const MAJOR_NAMES = ['Ces', 'Ges', 'Des', 'As', 'Es', 'B', 'F', 'C', 'G', 'D', 'A', 'E', 'H', 'Fis', 'Cis'];
-const MINOR_NAMES = ['as', 'es', 'b', 'f', 'c', 'g', 'd', 'a', 'e', 'h', 'fis', 'cis', 'gis', 'dis', 'ais'];
+const MAJOR_NAMES = ['C♭', 'G♭', 'D♭', 'A♭', 'E♭', 'B♭', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'C♯'];
+const MINOR_NAMES = ['A♭', 'E♭', 'B♭', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'C♯', 'G♯', 'D♯', 'A♯'];
 
-/** Czech key name: „D dur", „h moll". */
+/** English key name: "D major", "B minor". */
 export function keyName(fifths: number, mode: 'major' | 'minor'): string {
-  return mode === 'major' ? `${MAJOR_NAMES[fifths + 7]} dur` : `${MINOR_NAMES[fifths + 7]} moll`;
+  return mode === 'major' ? `${MAJOR_NAMES[fifths + 7]} major` : `${MINOR_NAMES[fifths + 7]} minor`;
 }
 
 /**

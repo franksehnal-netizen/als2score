@@ -51,7 +51,7 @@ function PartPicker({ m, profile, update }: { m: TrackMapping; profile: Profile;
           </label>
         ))}
         <select value="" onChange={(e) => add((e.target as HTMLSelectElement).value)}>
-          <option value="">+ nový part…</option>
+          <option value="">+ new part…</option>
           {INSTRUMENTS.map((i) => (
             <option key={i.id} value={i.id}>
               {i.en} / {i.cs}
@@ -70,7 +70,7 @@ export function TrackTable({ tracks, profile, added, onChange }: Props) {
 
   const groups: { path: string; rows: TrackSummary[] }[] = [];
   for (const t of tracks) {
-    const path = t.groupPath.join(' › ') || '(bez skupiny)';
+    const path = t.groupPath.join(' › ') || '(no group)';
     const g = groups[groups.length - 1];
     if (g && g.path === path) g.rows.push(t);
     else groups.push({ path, rows: [t] });
@@ -80,11 +80,11 @@ export function TrackTable({ tracks, profile, added, onChange }: Props) {
     <table class="tracks sm">
       <thead>
         <tr>
-          <th>Stopa</th>
-          <th>Stav</th>
-          <th>Party</th>
-          <th>Rozdělení</th>
-          <th>Poznámka</th>
+          <th>Track</th>
+          <th>Status</th>
+          <th>Parts</th>
+          <th>Distribute</th>
+          <th>Note</th>
         </tr>
       </thead>
       {groups.map((g) => (
@@ -100,8 +100,8 @@ export function TrackTable({ tracks, profile, added, onChange }: Props) {
                 <td class="tname">
                   {t.name}
                   {t.muted && <span class="tag">mute</span>}
-                  {added.has(t.id) && <span class="tag new">nová</span>}
-                  <span class="dim"> {t.noteCount} not</span>
+                  {added.has(t.id) && <span class="tag new">new</span>}
+                  <span class="dim"> {t.noteCount} notes</span>
                 </td>
                 <td>
                   <select value={m.status} onChange={(e) => update({ ...m, status: (e.target as HTMLSelectElement).value as Status })}>

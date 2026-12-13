@@ -43,7 +43,7 @@ export function assignVoices(
     if (slot < 0) {
       warnings.push({
         code: 'voice-overflow',
-        message: `Třetí souběžná vrstva vynechána (${u.notes.map((n) => n.pitch).join(', ')})`,
+        message: `Third simultaneous layer dropped (${u.notes.map((n) => n.pitch).join(', ')})`,
         beat: u.start.toNumber(),
         track: u.notes[0].trackId,
       });

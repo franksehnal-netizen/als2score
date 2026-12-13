@@ -44,7 +44,7 @@ function marksOf(dir: XNode): string[] {
 
 export function readMusicXml(text: string): ReadScore {
   const root = parseXmlTree(text);
-  if (root.name !== 'score-partwise') throw new Error(`Očekáváno <score-partwise>, nalezeno <${root.name}>`);
+  if (root.name !== 'score-partwise') throw new Error(`Expected <score-partwise>, found <${root.name}>`);
   const names = new Map<string, string>();
   const partList = child(root, 'part-list');
   for (const sp of partList ? children(partList, 'score-part') : []) names.set(sp.attrs.id, childText(sp, 'part-name') ?? sp.attrs.id);

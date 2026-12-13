@@ -1,4 +1,4 @@
-/** "Poznámka pro vývoj" bundle (spec §9): profile + warnings + free note, never notes or the .als itself. */
+/** "Note to developer" bundle (spec §9): profile + warnings + free note, never notes or the .als itself. */
 import { serializeProfile, type Profile } from '../core/map/profile';
 import type { Warning } from '../core/model';
 

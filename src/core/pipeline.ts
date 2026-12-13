@@ -90,7 +90,7 @@ function prepareTrack(
   if (clipped.held)
     warnings.push({
       code: 'range-held',
-      message: `Stopa „${track.name}": ${clipped.held} not drženo přes začátek rozsahu – zapsáno od začátku rozsahu`,
+      message: `Track "${track.name}": ${clipped.held} notes held across the range start – written from the range start`,
       track: track.name,
     });
   const q = quantize(raw, profile.settings.quantize, (b) => meter.quarterBeatAt(b));
@@ -246,7 +246,7 @@ export function runPipeline(
     if (m.status !== 'OK' || !m.targets.length) continue;
     const targets = m.targets.filter((id) => partIds.has(id));
     if (targets.length < m.targets.length)
-      warnings.push({ code: 'unknown-part', message: `Stopa „${track.name}" míří na neexistující part`, track: track.name });
+      warnings.push({ code: 'unknown-part', message: `Track "${track.name}" points to a part that does not exist`, track: track.name });
     if (!targets.length) continue;
     try {
       const prep = prepareTrack(track, m, profile, startBeat, endBeat, meter);
@@ -260,7 +260,7 @@ export function runPipeline(
         if (input.voiceMode === null) input.voiceMode = m.voiceMode;
       }
     } catch (e) {
-      warnings.push({ code: 'track-failed', message: `Stopu „${track.name}" se nepodařilo zpracovat: ${(e as Error).message}`, track: track.name });
+      warnings.push({ code: 'track-failed', message: `Track "${track.name}" could not be processed: ${(e as Error).message}`, track: track.name });
     }
   }
 
@@ -272,7 +272,7 @@ export function runPipeline(
   if (!settings.keyOverride)
     warnings.push({
       code: 'key-auto',
-      message: `Tónina auto: ${keyName(key.fifths, key.mode)} (${fromScale ? 'ze stupnice v Live' : 'odhad z not'}) – jinou lze nastavit v Nastavení`,
+      message: `Key auto: ${keyName(key.fifths, key.mode)} (${fromScale ? 'from the scale in Live' : 'estimated from the notes'}) – change it in Settings`,
     });
 
   const xmlIds = new Map(profile.parts.map((p, i) => [p.id, `P${i + 1}`]));
@@ -286,7 +286,7 @@ export function runPipeline(
       return r.part;
     } catch (e) {
       const names = partNames(p, settings.language);
-      warnings.push({ code: 'part-failed', message: `Part ${names.name} se nepodařilo zapsat: ${(e as Error).message}`, part: names.name });
+      warnings.push({ code: 'part-failed', message: `Part ${names.name} could not be written: ${(e as Error).message}`, part: names.name });
       return restPart({ id, ...names, inst }, meter);
     }
   });
@@ -306,7 +306,7 @@ export function runPipeline(
     groups: buildPartGroups(profile.parts).map((g) => ({ ...g, partIds: g.partIds.map((id) => xmlIds.get(id)!) })),
   };
   if (!settings.title.trim())
-    warnings.push({ code: 'title-missing', message: 'Titul není vyplněný – partitura i soubor se jmenují „Score“. Vyplň ho v Nastavení.' });
+    warnings.push({ code: 'title-missing', message: 'No title – the score and the file are both named "Score". Fill it in under Title page.' });
   warnings.push(...validateScore(score));
   // note-level warnings carry the Live track id; the user needs the track name
   const trackName = new Map(set.tracks.map((t) => [t.id, t.name]));

@@ -1,4 +1,4 @@
-/** Header button "Poznámka pro vývoj" (spec §7/§9): saves a JSON bundle Frank/Míša send back to the developer. */
+/** Header button "Note to developer" (spec §7/§9): saves a JSON bundle Frank/Míša send back to the developer. */
 import { useState } from 'preact/hooks';
 import type { Profile } from '../../core/map/profile';
 import type { Warning } from '../../core/model';
@@ -23,16 +23,16 @@ export function FeedbackButton({ setName, profile, warnings }: Props) {
   return (
     <span class="feedback">
       <button class="link" onClick={() => setOpen(!open)}>
-        Poznámka pro vývoj
+        Note to developer
       </button>
       {open && (
         <div class="feedback-pop">
-          <p class="dim">Co je špatně a kde (part, takt)? Uloží se profil, varování a tahle poznámka – žádné noty ani .als.</p>
+          <p class="dim">What is wrong and where (part, bar)? Saves the profile, the warnings and this note – no notes, no .als.</p>
           <textarea rows={5} value={note} onInput={(e) => setNote((e.target as HTMLTextAreaElement).value)} />
           <div class="row">
-            <button onClick={() => setOpen(false)}>Zrušit</button>
+            <button onClick={() => setOpen(false)}>Cancel</button>
             <button class="primary" onClick={save} disabled={!note.trim()}>
-              Uložit poznámku
+              Save note
             </button>
           </div>
         </div>

@@ -117,7 +117,7 @@ describe('runPipeline – key', () => {
   it("treats Live's default C major scale as unknown and estimates the key", () => {
     const r = build({ root: 0, nameIndex: 0 });
     expect(fifths(r)).toBe(2);
-    expect(r.warnings.find((w) => w.code === 'key-auto')?.message).toMatch(/D dur/);
+    expect(r.warnings.find((w) => w.code === 'key-auto')?.message).toMatch(/D major/);
   });
   it('honours a non-default Live scale', () => {
     expect(fifths(build({ root: 9, nameIndex: 0 }))).toBe(3);

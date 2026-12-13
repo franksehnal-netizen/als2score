@@ -43,7 +43,7 @@ export function expandClips(track: Track): { notes: RawNote[]; warnings: Warning
       if (clip.notes.length)
         warnings.push({
           code: 'clip-disabled',
-          message: `Deaktivovaný clip (${clip.notes.length} not) vynechán`,
+          message: `Deactivated clip (${clip.notes.length} notes) skipped`,
           track: track.name,
           beat: clip.currentStart,
         });
@@ -53,7 +53,7 @@ export function expandClips(track: Track): { notes: RawNote[]; warnings: Warning
     if (disabled.length)
       warnings.push({
         code: 'note-disabled',
-        message: `Vypnuté noty vynechány: ${disabled.length}`,
+        message: `Deactivated notes skipped: ${disabled.length}`,
         track: track.name,
         beat: clip.currentStart,
       });

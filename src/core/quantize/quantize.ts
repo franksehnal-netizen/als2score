@@ -93,7 +93,7 @@ export function quantize(
     if (prev && prev.pitch === n.pitch && prev.trackId === n.trackId && n.start.lt(prev.end)) {
       if (n.start.eq(prev.start)) {
         if (n.end.gt(prev.end)) prev.end = n.end;
-        warnings.push({ code: 'note-merged', message: `Sloučeny dvě noty stejné výšky (${n.pitch})`, beat: n.start.toNumber() });
+        warnings.push({ code: 'note-merged', message: `Merged two notes of the same pitch (${n.pitch})`, beat: n.start.toNumber() });
         continue;
       }
       prev.end = n.start;

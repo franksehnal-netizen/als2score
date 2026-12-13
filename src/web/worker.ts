@@ -48,7 +48,7 @@ ctx.onmessage = (ev: MessageEvent<WorkerRequest>) => {
       set = parseAls(new Uint8Array(msg.bytes));
       post({ type: 'parsed', set: summarize(msg.name, set), suggestedJson: serializeProfile(suggestProfile(set)) });
     } else if (msg.type === 'render') {
-      if (!set) throw new Error('Není otevřený žádný set.');
+      if (!set) throw new Error('No set is open.');
       const { profile, warnings: pw } = parseProfile(msg.profileJson);
       const r = runPipeline(set, profile);
       post({ type: 'rendered', id: msg.id, musicxml: r.musicxml, fileName: r.fileName, warnings: [...pw, ...r.warnings] });

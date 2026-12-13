@@ -15,10 +15,10 @@ export function Warnings({ warnings, onJump }: Props) {
   return (
     <section class="warnings">
       <div class="card-head">
-        <h2 class="card-title">Varování</h2>
+        <h2 class="card-title">Warnings</h2>
         <span class="dim">{warnings.length}</span>
       </div>
-      {!groups.length && <p class="none">Bez varování.</p>}
+      {!groups.length && <p class="none">No warnings.</p>}
       {groups.map((g) => (
         <details key={g.code} class={g.info ? 'wgroup info' : 'wgroup'} open={!g.info && g.items.length <= OPEN_MAX}>
           <summary>
@@ -28,12 +28,12 @@ export function Warnings({ warnings, onJump }: Props) {
           </summary>
           <ul>
             {g.items.map((w, i) => {
-              const where = [w.part ?? w.track, w.measure !== undefined ? `t. ${w.measure}` : null].filter(Boolean).join(' ');
+              const where = [w.part ?? w.track, w.measure !== undefined ? `bar ${w.measure}` : null].filter(Boolean).join(' ');
               return (
                 <li
                   key={i}
                   class={w.measure !== undefined ? 'jump' : ''}
-                  title={w.measure !== undefined ? `${w.code} – klikni pro skok na takt` : w.code}
+                  title={w.measure !== undefined ? `${w.code} – click to jump to the bar` : w.code}
                   onClick={() => w.measure !== undefined && onJump(w.measure)}
                 >
                   {where && <b>{where}: </b>}

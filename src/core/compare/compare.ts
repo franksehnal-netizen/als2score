@@ -30,7 +30,7 @@ const pname = (n: ReadNote) =>
   n.step !== undefined ? `${n.step}${ACC[n.alter ?? 0] ?? ''}${Math.floor((n.midi ?? 0) / 12) - 1}` : `${NAMES[(n.midi ?? 0) % 12]}${Math.floor((n.midi ?? 0) / 12) - 1}`;
 /** part-name key: our ♭/♯ vs MuseScore's b/#, Live-style normalization */
 const partKey = (name: string) => normalizeName(name.replace(/♭/g, 'b').replace(/♯/g, '#'));
-const beat = (n: ReadNote) => `doba ${+(n.onset.toNumber() + 1).toFixed(3)}`;
+const beat = (n: ReadNote) => `beat ${+(n.onset.toNumber() + 1).toFixed(3)}`;
 
 function compareMeasure(a: ReadMeasure | undefined, b: ReadMeasure | undefined, part: string, number: number) {
   const A = (a?.notes ?? []).filter((n) => n.midi !== null);
@@ -48,8 +48,8 @@ function compareMeasure(a: ReadMeasure | undefined, b: ReadMeasure | undefined, 
     }
     usedB.add(y);
     if (x.step !== y.step || (x.alter ?? 0) !== (y.alter ?? 0)) add('spelling', `${pname(x)} → ${pname(y)} (${beat(x)})`);
-    if (!x.duration.eq(y.duration)) add('rhythm', `${pname(x)} délka ${x.duration.toString()} → ${y.duration.toString()} (${beat(x)})`);
-    if (x.voice !== y.voice || x.staff !== y.staff) add('voices', `${pname(x)} hlas ${x.voice}/${x.staff} → ${y.voice}/${y.staff} (${beat(x)})`);
+    if (!x.duration.eq(y.duration)) add('rhythm', `${pname(x)} length ${x.duration.toString()} → ${y.duration.toString()} (${beat(x)})`);
+    if (x.voice !== y.voice || x.staff !== y.staff) add('voices', `${pname(x)} voice ${x.voice}/${x.staff} → ${y.voice}/${y.staff} (${beat(x)})`);
   }
 
   let changed = 0;
@@ -61,7 +61,7 @@ function compareMeasure(a: ReadMeasure | undefined, b: ReadMeasure | undefined, 
     )[0];
     if (moved) {
       usedB.add(moved);
-      add('rhythm', `${pname(x)} posun ${beat(x)} → ${beat(moved)}`);
+      add('rhythm', `${pname(x)} moved ${beat(x)} → ${beat(moved)}`);
       continue;
     }
     left.push(x);
@@ -74,22 +74,22 @@ function compareMeasure(a: ReadMeasure | undefined, b: ReadMeasure | undefined, 
       add('pitch', `${pname(x)} → ${pname(y)} (${beat(x)})`);
     } else {
       changed++;
-      add('removed', `${pname(x)} (${beat(x)}) chybí v opravené verzi`);
+      add('removed', `${pname(x)} (${beat(x)}) missing in the corrected version`);
     }
   }
   for (const y of B)
     if (!usedB.has(y)) {
       changed++;
-      add('added', `${pname(y)} (${beat(y)}) přidáno`);
+      add('added', `${pname(y)} (${beat(y)}) added`);
     }
 
   const ma = [...(a?.marks ?? [])];
   for (const mk of b?.marks ?? []) {
     const i = ma.indexOf(mk);
     if (i >= 0) ma.splice(i, 1);
-    else add('marks', `přidáno ${mk}`);
+    else add('marks', `added ${mk}`);
   }
-  for (const mk of ma) add('marks', `odebráno ${mk}`);
+  for (const mk of ma) add('marks', `removed ${mk}`);
 
   const total = Math.max(A.length, B.length);
   const arrangement = total > 0 && changed / total > ARRANGEMENT_SHARE;

@@ -38,13 +38,13 @@ export function summarize(rep: CompareReport, topN = 5): PairSummary {
 }
 
 export function diffRuns(prev: RegressRun | null, cur: RegressRun): { regressed: boolean; lines: string[] } {
-  if (!prev) return { regressed: false, lines: [`baseline (žádný předchozí běh): ${Object.entries(cur.pairs).map(([k, s]) => `${k} ${s.total}`).join(', ')}`] };
+  if (!prev) return { regressed: false, lines: [`baseline (no previous run): ${Object.entries(cur.pairs).map(([k, s]) => `${k} ${s.total}`).join(', ')}`] };
   let regressed = false;
   const lines: string[] = [];
   for (const [name, s] of Object.entries(cur.pairs)) {
     const p = prev.pairs[name];
     if (!p) {
-      lines.push(`${name}: nový pár (${s.total})`);
+      lines.push(`${name}: new pair (${s.total})`);
       continue;
     }
     const rose = CATEGORIES.filter((c) => s.perCategory[c] > p.perCategory[c]).map((c) => `${c} +${s.perCategory[c] - p.perCategory[c]}`);

@@ -40,7 +40,7 @@ export function removeKeyswitches(notes: RawNote[], below: number | null): { not
     warnings: [
       {
         code: 'keyswitch',
-        message: `Odstraněno ${removed.length} keyswitchů ${span}`,
+        message: `Removed ${removed.length} keyswitches ${span}`,
         track: removed[0].trackId,
       },
     ],
@@ -60,7 +60,7 @@ export function checkRange(notes: QNote[], inst: Instrument, part: string, meter
     .sort((a, b) => a[0] - b[0])
     .map(([measure, ns]) => ({
       code: 'out-of-range',
-      message: `${part}: ${ns.map((n) => liveNoteName(n.pitch)).join(', ')} mimo rozsah nástroje (${liveNoteName(lo)}–${liveNoteName(hi)})`,
+      message: `${part}: ${ns.map((n) => liveNoteName(n.pitch)).join(', ')} out of the instrument range (${liveNoteName(lo)}–${liveNoteName(hi)})`,
       part,
       measure,
       beat: ns[0].start.toNumber(),

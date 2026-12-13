@@ -37,7 +37,7 @@ export class ScorePreview {
   }
 
   load(musicxml: string): { pageCount: number } {
-    if (!this.tk.loadData(musicxml)) throw new Error('Verovio nenačetl MusicXML: ' + this.tk.getLog());
+    if (!this.tk.loadData(musicxml)) throw new Error('Verovio could not load the MusicXML: ' + this.tk.getLog());
     this.pages = this.tk.getPageCount();
     this.ids = measureIdsFromMei(this.tk.getMEI({ pageNo: 0 }));
     return { pageCount: this.pages };
